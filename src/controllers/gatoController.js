@@ -1,17 +1,40 @@
-const { Gato, Cliente } = require("../models");
+
+const { Gato } = require("../models");
 const filtrarCampos = require("../utils/filtrarCampos");
 
-// clienteId fica de fora: um gato não troca de dono pelo PUT.
 const CAMPOS_EDITAVEIS = ["nome", "idade", "raca", "peso", "observacoes"];
 
+const verificarCliente = (req, res) => {
+    if (req.usuario.tipo !== "cliente") {
+        res.status(403).json({
+            erro: "Apenas tutores podem acessar os gatos."
+        });
+
+        return false;
+    }
+
+    return true;
+};
+
 const listar = async (req, res) => {
-    const gatos = await Gato.findAll();
+    if (!verificarCliente(req, res)) return;
+
+    const gatos = await Gato.findAll({
+        where: { clienteId: req.usuario.id }
+    });
 
     res.status(200).json(gatos);
 };
 
 const buscarPorId = async (req, res) => {
-    const gato = await Gato.findByPk(req.params.id);
+    if (!verificarCliente(req, res)) return;
+
+    const gato = await Gato.findOne({
+        where: {
+            id: req.params.id,
+            clienteId: req.usuario.id
+        }
+    });
 
     if (!gato) {
         return res.status(404).json({
@@ -23,18 +46,13 @@ const buscarPorId = async (req, res) => {
 };
 
 const criar = async (req, res) => {
-    const {
-        nome,
-        idade,
-        raca,
-        peso,
-        observacoes,
-        clienteId
-    } = req.body;
+    if (!verificarCliente(req, res)) return;
 
-    if (!nome || idade === undefined || !raca || !clienteId) {
+    const { nome, idade, raca, peso, observacoes } = req.body;
+
+    if (!nome || idade === undefined || !raca) {
         return res.status(400).json({
-            erro: "Nome, idade, raça e clienteId são obrigatórios."
+            erro: "Nome, idade e raça são obrigatórios."
         });
     }
 
@@ -44,28 +62,27 @@ const criar = async (req, res) => {
         });
     }
 
-    const cliente = await Cliente.findByPk(clienteId);
-
-    if (!cliente) {
-        return res.status(404).json({
-            erro: "Cliente não encontrado."
-        });
-    }
-
     const gato = await Gato.create({
         nome,
         idade,
         raca,
         peso,
         observacoes,
-        clienteId
+        clienteId: req.usuario.id
     });
 
     res.status(201).json(gato);
 };
 
 const atualizar = async (req, res) => {
-    const gato = await Gato.findByPk(req.params.id);
+    if (!verificarCliente(req, res)) return;
+
+    const gato = await Gato.findOne({
+        where: {
+            id: req.params.id,
+            clienteId: req.usuario.id
+        }
+    });
 
     if (!gato) {
         return res.status(404).json({
@@ -79,7 +96,14 @@ const atualizar = async (req, res) => {
 };
 
 const excluir = async (req, res) => {
-    const gato = await Gato.findByPk(req.params.id);
+    if (!verificarCliente(req, res)) return;
+
+    const gato = await Gato.findOne({
+        where: {
+            id: req.params.id,
+            clienteId: req.usuario.id
+        }
+    });
 
     if (!gato) {
         return res.status(404).json({
