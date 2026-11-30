@@ -3,15 +3,18 @@ const express = require("express");
 const router = express.Router();
 
 const cuidadorController = require("../controllers/cuidadorController");
+const autenticar = require("../middlewares/autenticar");
+const autorizarDono = require("../middlewares/autorizarDono");
 
-router.get("/", cuidadorController.listar);
-
-router.get("/:id", cuidadorController.buscarPorId);
-
+// Cadastro continua público.
 router.post("/", cuidadorController.criar);
 
-router.put("/:id", cuidadorController.atualizar);
+router.get("/", autenticar, cuidadorController.listar);
 
-router.delete("/:id", cuidadorController.excluir);
+router.get("/:id", autenticar, cuidadorController.buscarPorId);
+
+router.put("/:id", autenticar, autorizarDono("cuidador"), cuidadorController.atualizar);
+
+router.delete("/:id", autenticar, autorizarDono("cuidador"), cuidadorController.excluir);
 
 module.exports = router;

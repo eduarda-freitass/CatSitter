@@ -3,15 +3,18 @@ const express = require("express");
 const router = express.Router();
 
 const clienteController = require("../controllers/clienteController");
+const autenticar = require("../middlewares/autenticar");
+const autorizarDono = require("../middlewares/autorizarDono");
 
-router.get("/", clienteController.listar);
-
-router.get("/:id", clienteController.buscarPorId);
-
+// Cadastro continua público, senão ninguém consegue criar conta.
 router.post("/", clienteController.criar);
 
-router.put("/:id", clienteController.atualizar);
+router.get("/", autenticar, clienteController.listar);
 
-router.delete("/:id", clienteController.excluir);
+router.get("/:id", autenticar, clienteController.buscarPorId);
+
+router.put("/:id", autenticar, autorizarDono("cliente"), clienteController.atualizar);
+
+router.delete("/:id", autenticar, autorizarDono("cliente"), clienteController.excluir);
 
 module.exports = router;
