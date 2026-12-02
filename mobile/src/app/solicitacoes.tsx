@@ -17,6 +17,7 @@ import {
   Solicitacao,
 } from '@/services/solicitacaoService';
 import { formatarData } from '@/utils/data';
+import { LinkDetalhes } from '@/components/LinkDetalhes';
 
 export default function SolicitacoesScreen() {
   const router = useRouter();
@@ -141,6 +142,8 @@ export default function SolicitacoesScreen() {
         <Text style={styles.info}>
           💰 Valor: R$ {Number(item.valor).toFixed(2).replace('.', ',')}
         </Text>
+
+        <LinkDetalhes id={item.id} />
 
         {item.observacoes ? (
           <Text style={styles.observacoes}>

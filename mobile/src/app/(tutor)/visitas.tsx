@@ -15,6 +15,7 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { Gato, listarGatos } from '@/services/gatoService';
 import { formatarData } from '@/utils/data';
+import { LinkDetalhes } from '@/components/LinkDetalhes';
 import { confirmar } from '@/utils/dialogo';
 import { parseValor } from '@/utils/validacao';
 import {
@@ -578,6 +579,8 @@ export default function VisitasTutorScreen() {
                 Observações: {item.observacoes}
               </Text>
             ) : null}
+
+            <LinkDetalhes id={item.id} />
 
             {item.status === 'PENDENTE' ? (
               <View style={styles.acoesLinha}>

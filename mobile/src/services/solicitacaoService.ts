@@ -24,6 +24,13 @@ export interface Solicitacao {
   gatoId: number;
   cuidadorId: number | null;
   Gato?: GatoSolicitacao;
+  Cuidador?: {
+    id: number;
+    nome: string;
+    telefone: string;
+    valorVisita: number;
+    experiencia?: string | null;
+  };
 }
 
 export interface NovaSolicitacao {
@@ -37,6 +44,10 @@ export interface NovaSolicitacao {
 
 export async function listarSolicitacoes(): Promise<Solicitacao[]> {
   return apiRequest('/solicitacoes');
+}
+
+export async function buscarSolicitacao(id: number): Promise<Solicitacao> {
+  return apiRequest(`/solicitacoes/${id}`);
 }
 
 export async function criarSolicitacao(

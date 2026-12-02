@@ -18,6 +18,7 @@ import {
   Solicitacao,
 } from '@/services/solicitacaoService';
 import { formatarData } from '@/utils/data';
+import { LinkDetalhes } from '@/components/LinkDetalhes';
 import { avisar, confirmar } from '@/utils/dialogo';
 
 export default function AtendimentosScreen() {
@@ -174,6 +175,8 @@ export default function AtendimentosScreen() {
         <Text style={styles.info}>
           💰 Valor: R$ {Number(item.valor).toFixed(2).replace('.', ',')}
         </Text>
+
+        <LinkDetalhes id={item.id} />
 
         {item.observacoes ? (
           <Text style={styles.observacoes}>

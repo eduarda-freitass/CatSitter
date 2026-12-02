@@ -11,6 +11,7 @@ import { useFocusEffect } from 'expo-router';
 import { obterSessao } from '@/services/authService';
 import { mensagemDeErro } from '@/services/perfilService';
 import { formatarData, hojeISO } from '@/utils/data';
+import { LinkDetalhes } from '@/components/LinkDetalhes';
 import {
   listarSolicitacoes,
   Solicitacao,
@@ -133,6 +134,8 @@ export default function TutorHomeScreen() {
         <Text style={styles.detalheVisita}>
           🕒 {item.horario}
         </Text>
+
+        <LinkDetalhes id={item.id} />
       </View>
     );
   }
