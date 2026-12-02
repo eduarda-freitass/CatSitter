@@ -3,15 +3,16 @@ const express = require("express");
 const router = express.Router();
 
 const cuidadorController = require("../controllers/cuidadorController");
+const autenticar = require("../middlewares/autenticar");
+const autorizarDono = require("../middlewares/autorizarDono");
 
-router.get("/", cuidadorController.listar);
-
-router.get("/:id", cuidadorController.buscarPorId);
-
+// Perfis são privados: só o dono consulta, edita e exclui. Cadastro continua público.
 router.post("/", cuidadorController.criar);
 
-router.put("/:id", cuidadorController.atualizar);
+router.get("/:id", autenticar, autorizarDono("cuidador"), cuidadorController.buscarPorId);
 
-router.delete("/:id", cuidadorController.excluir);
+router.put("/:id", autenticar, autorizarDono("cuidador"), cuidadorController.atualizar);
+
+router.delete("/:id", autenticar, autorizarDono("cuidador"), cuidadorController.excluir);
 
 module.exports = router;

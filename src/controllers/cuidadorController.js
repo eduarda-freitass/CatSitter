@@ -11,12 +11,6 @@ const CAMPOS_EDITAVEIS = [
     "valorVisita"
 ];
 
-const listar = async (req, res) => {
-    const cuidadores = await Cuidador.findAll();
-
-    res.status(200).json(cuidadores);
-};
-
 const buscarPorId = async (req, res) => {
     const cuidador = await Cuidador.findByPk(req.params.id);
 
@@ -72,7 +66,18 @@ const atualizar = async (req, res) => {
         });
     }
 
-    await cuidador.update(filtrarCampos(req.body, CAMPOS_EDITAVEIS));
+    const campos = filtrarCampos(req.body, CAMPOS_EDITAVEIS);
+
+    if (
+        campos.valorVisita !== undefined &&
+        (!Number.isFinite(Number(campos.valorVisita)) || Number(campos.valorVisita) <= 0)
+    ) {
+        return res.status(400).json({
+            erro: "O valor da visita deve ser maior que zero."
+        });
+    }
+
+    await cuidador.update(campos);
 
     res.status(200).json(cuidador);
 };
@@ -110,7 +115,6 @@ const excluir = async (req, res) => {
 };
 
 module.exports = {
-    listar,
     buscarPorId,
     criar,
     atualizar,

@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "seed": "node src/database/seed.js",
     "test": "jest --runInBand --verbose",
     "test:clientes": "jest tests/clientes.test.js --verbose",
     "test:gatos": "jest tests/gatos.test.js --verbose",
@@ -29,6 +30,7 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.3",
     "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
     "sequelize": "^6.37.8",
     "sqlite3": "^6.0.1"
   },

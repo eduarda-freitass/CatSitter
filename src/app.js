@@ -11,6 +11,7 @@ app.use("/clientes", require("./routes/clienteRoutes"));
 app.use("/cuidadores", require("./routes/cuidadorRoutes"));
 app.use("/gatos", require("./routes/gatoRoutes"));
 app.use("/solicitacoes", require("./routes/solicitacaoRoutes"));
+app.use("/auth", require("./routes/authRoutes"));
 
 app.use((req, res) => {
     res.status(404).json({
