@@ -9,6 +9,8 @@ export interface GatoSolicitacao {
   peso?: number;
   observacoes?: string | null;
   clienteId: number;
+  // O cuidador recebe só o nome do tutor; o telefone vem no detalhe, depois de aceitar.
+  Cliente?: { id: number; nome: string; telefone?: string };
 }
 
 export interface Solicitacao {

@@ -16,6 +16,7 @@ import {
   aceitarSolicitacao,
   Solicitacao,
 } from '@/services/solicitacaoService';
+import { formatarData } from '@/utils/data';
 
 export default function SolicitacoesScreen() {
   const router = useRouter();
@@ -98,11 +99,6 @@ export default function SolicitacoesScreen() {
     );
   }
 
-  function formatarData(data: string) {
-    const [ano, mes, dia] = data.split('-');
-    return `${dia}/${mes}/${ano}`;
-  }
-
   function renderItem({ item }: { item: Solicitacao }) {
     return (
       <View style={styles.card}>
@@ -113,6 +109,12 @@ export default function SolicitacoesScreen() {
 
           <Text style={styles.status}>PENDENTE</Text>
         </View>
+
+        {item.Gato?.Cliente ? (
+          <Text style={styles.info}>
+            Tutor: {item.Gato.Cliente.nome}
+          </Text>
+        ) : null}
 
         <Text style={styles.info}>
           Raça: {item.Gato?.raca || 'Não informada'}

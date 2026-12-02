@@ -14,8 +14,11 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import {
   listarSolicitacoes,
   concluirSolicitacao,
+  cancelarSolicitacao,
   Solicitacao,
 } from '@/services/solicitacaoService';
+import { formatarData } from '@/utils/data';
+import { avisar, confirmar } from '@/utils/dialogo';
 
 export default function AtendimentosScreen() {
   const router = useRouter();
@@ -25,6 +28,7 @@ export default function AtendimentosScreen() {
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState('');
   const [concluindo, setConcluindo] = useState<number | null>(null);
+  const [cancelando, setCancelando] = useState<number | null>(null);
 
   const carregarAtendimentos = useCallback(async () => {
     try {
@@ -98,9 +102,34 @@ export default function AtendimentosScreen() {
     );
   }
 
-  function formatarData(data: string) {
-    const [ano, mes, dia] = data.split('-');
-    return `${dia}/${mes}/${ano}`;
+  async function handleCancelar(id: number) {
+    const ok = await confirmar(
+      'Cancelar visita',
+      'A visita será cancelada para o tutor também. Deseja continuar?',
+      'Cancelar visita'
+    );
+
+    if (!ok) {
+      return;
+    }
+
+    try {
+      setCancelando(id);
+
+      await cancelarSolicitacao(id);
+
+      avisar('Visita cancelada', 'A visita foi cancelada.');
+      await carregarAtendimentos();
+    } catch (error) {
+      avisar(
+        'Erro',
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível cancelar a visita.'
+      );
+    } finally {
+      setCancelando(null);
+    }
   }
 
   function renderItem({ item }: { item: Solicitacao }) {
@@ -113,6 +142,12 @@ export default function AtendimentosScreen() {
 
           <Text style={styles.status}>ACEITA</Text>
         </View>
+
+        {item.Gato?.Cliente ? (
+          <Text style={styles.info}>
+            Tutor: {item.Gato.Cliente.nome}
+          </Text>
+        ) : null}
 
         <Text style={styles.info}>
           Raça: {item.Gato?.raca || 'Não informada'}
@@ -156,6 +191,17 @@ export default function AtendimentosScreen() {
             {concluindo === item.id
               ? 'Concluindo...'
               : 'Marcar como concluído'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.cancelButton}
+          onPress={() => handleCancelar(item.id)}
+          disabled={cancelando === item.id}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.cancelButtonText}>
+            {cancelando === item.id ? 'Cancelando...' : 'Cancelar visita'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -297,6 +343,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 18,
+  },
+  cancelButton: {
+    height: 46,
+    backgroundColor: '#FCE8F1',
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
+  },
+  cancelButtonText: {
+    color: '#D64B8C',
+    fontWeight: 'bold',
+    fontSize: 13,
   },
   completeButtonText: {
     color: '#FFFFFF',
