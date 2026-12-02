@@ -85,9 +85,7 @@ Cuidador 1 ─── N Solicitação
 
 | Método | Rota                         | Função                          |
 | ------ | ---------------------------- | ------------------------------- |
-| GET    | `/clientes`                  | Listar clientes                 |
 | POST   | `/clientes`                  | Cadastrar cliente               |
-| GET    | `/cuidadores`                | Listar cuidadores               |
 | POST   | `/cuidadores`                | Cadastrar cuidador              |
 | GET    | `/gatos`                     | Listar gatos                    |
 | POST   | `/gatos`                     | Cadastrar gato                  |
@@ -140,6 +138,7 @@ O projeto utiliza SQLite para persistência dos dados.
 * **Senhas criptografadas** — senhas de clientes e cuidadores são salvas como hash `bcrypt` e nunca aparecem nas respostas da API.
 * **Filtro de campos** — as rotas de atualização (`PUT`) só aceitam os campos editáveis de cada entidade. Campos protegidos, como `id`, `status`, `cuidadorId` e `clienteId`, são ignorados.
 * **Tratamento de erros centralizado** — o middleware `src/middlewares/tratarErros.js` recebe os erros de todas as rotas e responde sempre em JSON: email repetido retorna `409`, dados inválidos ou JSON mal formado retornam `400` e erros inesperados retornam `500`.
+* **Perfis privados** — não há listagem geral de clientes nem de cuidadores, e `GET/PUT/DELETE /clientes/:id` e `/cuidadores/:id` só funcionam para o próprio dono (outros recebem `403`).
 * **Exclusão de cuidador** — solicitações aceitas pelo cuidador excluído voltam para `PENDENTE`, ficando disponíveis para outros cuidadores.
 
 ## Testes

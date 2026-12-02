@@ -6,12 +6,11 @@ const clienteController = require("../controllers/clienteController");
 const autenticar = require("../middlewares/autenticar");
 const autorizarDono = require("../middlewares/autorizarDono");
 
-// Cadastro continua público, senão ninguém consegue criar conta.
+// Perfis são privados: só o dono consulta, edita e exclui.
+// O cadastro continua público, senão ninguém consegue criar conta.
 router.post("/", clienteController.criar);
 
-router.get("/", autenticar, clienteController.listar);
-
-router.get("/:id", autenticar, clienteController.buscarPorId);
+router.get("/:id", autenticar, autorizarDono("cliente"), clienteController.buscarPorId);
 
 router.put("/:id", autenticar, autorizarDono("cliente"), clienteController.atualizar);
 

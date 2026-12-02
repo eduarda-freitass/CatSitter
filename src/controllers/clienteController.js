@@ -3,12 +3,6 @@ const filtrarCampos = require("../utils/filtrarCampos");
 
 const CAMPOS_EDITAVEIS = ["nome", "email", "senha", "telefone"];
 
-const listar = async (req, res) => {
-    const clientes = await Cliente.findAll();
-
-    res.status(200).json(clientes);
-};
-
 const buscarPorId = async (req, res) => {
     const cliente = await Cliente.findByPk(req.params.id);
 
@@ -69,7 +63,6 @@ const excluir = async (req, res) => {
 };
 
 module.exports = {
-    listar,
     buscarPorId,
     criar,
     atualizar,

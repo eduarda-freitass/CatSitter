@@ -4,12 +4,10 @@ Base URL: `http://localhost:3000`
 
 | Método | Rota                         | Função                          |
 | ------ | ---------------------------- | ------------------------------- |
-| GET    | `/clientes`                  | Listar clientes                 |
 | GET    | `/clientes/:id`              | Buscar cliente por ID           |
 | POST   | `/clientes`                  | Cadastrar cliente               |
 | PUT    | `/clientes/:id`              | Atualizar cliente               |
 | DELETE | `/clientes/:id`              | Excluir cliente                 |
-| GET    | `/cuidadores`                | Listar cuidadores               |
 | GET    | `/cuidadores/:id`            | Buscar cuidador por ID          |
 | POST   | `/cuidadores`                | Cadastrar cuidador              |
 | PUT    | `/cuidadores/:id`            | Atualizar cuidador              |

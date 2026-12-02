@@ -11,12 +11,6 @@ const CAMPOS_EDITAVEIS = [
     "valorVisita"
 ];
 
-const listar = async (req, res) => {
-    const cuidadores = await Cuidador.findAll();
-
-    res.status(200).json(cuidadores);
-};
-
 const buscarPorId = async (req, res) => {
     const cuidador = await Cuidador.findByPk(req.params.id);
 
@@ -110,7 +104,6 @@ const excluir = async (req, res) => {
 };
 
 module.exports = {
-    listar,
     buscarPorId,
     criar,
     atualizar,
