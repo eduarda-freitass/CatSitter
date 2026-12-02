@@ -7,9 +7,10 @@ Equipe: PREENCHER (número da equipe)
 
 | Nome completo | Matrícula | Turma | Turno | GitHub |
 | ------------- | --------- | ----- | ----- | ------ |
-| Eduarda Freitas (PREENCHER nome completo) | PREENCHER | PREENCHER | PREENCHER | [@eduarda-freitass](https://github.com/eduarda-freitass) |
-| Clara (PREENCHER nome completo; no Git: `Clara` / `mclarazmarques`) | PREENCHER | PREENCHER | PREENCHER | PREENCHER (@usuário) |
-| Guilherme Luna (PREENCHER nome completo) | PREENCHER | PREENCHER | PREENCHER | PREENCHER (@usuário) |
+| Maria Eduarda Freitas | PREENCHER | PREENCHER | PREENCHER | [@eduarda-freitass](https://github.com/eduarda-freitass) |
+| Maria Clara Marques | PREENCHER | PREENCHER | PREENCHER | [@mclarazmarques](https://github.com/mclarazmarques) |
+| Guilherme Cardoso Pessoa Luna | PREENCHER | PREENCHER | PREENCHER | [@guilherme-luna](https://github.com/guilherme-luna) |
+| Jardel Magalhães | PREENCHER | PREENCHER | PREENCHER | PREENCHER (@usuário) |
 
 ### Descrição do projeto
 
@@ -210,9 +211,9 @@ npx expo start
 
 | Integrante | Responsabilidades e commits |
 | ---------- | --------------------------- |
-| Eduarda Freitas | API base: [modelos](https://github.com/eduarda-freitass/CatSitter/commit/4ee5605), [controllers](https://github.com/eduarda-freitass/CatSitter/commit/5c98898), [rotas](https://github.com/eduarda-freitass/CatSitter/commit/590e4a2), [servidor](https://github.com/eduarda-freitass/CatSitter/commit/24cd08a), [documentação](https://github.com/eduarda-freitass/CatSitter/commit/7b28230), [testes automatizados](https://github.com/eduarda-freitass/CatSitter/commit/19af972). Etapa 2: [login com JWT e proteção das rotas](https://github.com/eduarda-freitass/CatSitter/commit/14589b4), [estrutura do app Expo, login, cadastro e perfil](https://github.com/eduarda-freitass/CatSitter/commit/fcc8668) |
-| Clara | [Códigos de erro](https://github.com/eduarda-freitass/CatSitter/commit/2d9e9e3), [cancelamento de solicitações](https://github.com/eduarda-freitass/CatSitter/commit/71f1aac), [conflito de horário do cuidador](https://github.com/eduarda-freitass/CatSitter/commit/5f478b9), endpoints de cuidador e documentação das regras (commits `e32eec9`, `b8530a8`, `2cc331f`, `79d8017`) |
-| Guilherme Luna | [Criptografia de senha](https://github.com/eduarda-freitass/CatSitter/commit/3272f72), [testes adicionais](https://github.com/eduarda-freitass/CatSitter/commit/4d4d51b). Etapa 2: revisão da API (conflito de horário, `JWT_SECRET`, perfis privados), dados do tutor para o cuidador, validação de data/horário, `npm run seed`, limpeza do template Expo e correções do app (`2ab9b39`, `b1fa632`, `f61dc37`, `19942ba`, `6392900`) |
+| Maria Eduarda Freitas | API base: [modelos](https://github.com/eduarda-freitass/CatSitter/commit/4ee5605), [controllers](https://github.com/eduarda-freitass/CatSitter/commit/5c98898), [rotas](https://github.com/eduarda-freitass/CatSitter/commit/590e4a2), [servidor](https://github.com/eduarda-freitass/CatSitter/commit/24cd08a), [documentação](https://github.com/eduarda-freitass/CatSitter/commit/7b28230), [testes automatizados](https://github.com/eduarda-freitass/CatSitter/commit/19af972). Etapa 2: [login com JWT e proteção das rotas](https://github.com/eduarda-freitass/CatSitter/commit/14589b4), [estrutura do app Expo, login, cadastro e perfil](https://github.com/eduarda-freitass/CatSitter/commit/fcc8668) |
+| Maria Clara Marques | [Códigos de erro](https://github.com/eduarda-freitass/CatSitter/commit/2d9e9e3), [cancelamento de solicitações](https://github.com/eduarda-freitass/CatSitter/commit/71f1aac), [conflito de horário do cuidador](https://github.com/eduarda-freitass/CatSitter/commit/5f478b9), endpoints de cuidador e documentação das regras (commits `e32eec9`, `b8530a8`, `2cc331f`, `79d8017`) |
+| Guilherme Cardoso Pessoa Luna | [Criptografia de senha](https://github.com/eduarda-freitass/CatSitter/commit/3272f72), [testes adicionais](https://github.com/eduarda-freitass/CatSitter/commit/4d4d51b). Etapa 2: revisão da API (conflito de horário, `JWT_SECRET`, perfis privados), dados do tutor para o cuidador, validação de data/horário, `npm run seed`, limpeza do template Expo e correções do app (`2ab9b39`, `b1fa632`, `f61dc37`, `19942ba`, `6392900`) |
 
 Histórico completo: `git log --format='%h %an %s'`.
 
