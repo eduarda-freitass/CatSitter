@@ -2,10 +2,12 @@ import { Platform } from 'react-native';
 import { router } from 'expo-router';
 import { obterToken } from './tokenStorage';
 
+// Padrão para desenvolvimento: web usa localhost e o emulador Android acessa
+// o PC por 10.0.2.2. Celular físico precisa de EXPO_PUBLIC_API_URL.
 const URL_PADRAO =
-  Platform.OS === 'web'
-    ? 'http://localhost:3000'
-    : 'http://192.168.0.100:3000';
+  Platform.OS === 'android'
+    ? 'http://10.0.2.2:3000'
+    : 'http://localhost:3000';
 
 // Pode ser trocada pela variável EXPO_PUBLIC_API_URL (veja mobile/.env.example)
 const API_URL = process.env.EXPO_PUBLIC_API_URL || URL_PADRAO;

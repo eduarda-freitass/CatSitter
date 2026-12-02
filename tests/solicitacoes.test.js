@@ -262,9 +262,7 @@ describe("Solicitações", () => {
     });
 
 
-    // Desativado: o aceitar atual não verifica conflito de horário.
-    // Tirar o .skip quando a Pessoa 3 implementar essa regra.
-    test.skip("não deve permitir que um cuidador aceite duas solicitações no mesmo dia e horário", async () => {
+    test("não deve permitir que um cuidador aceite duas solicitações no mesmo dia e horário", async () => {
         const { cliente, gato } = await criarClienteEGato();
         const cuidador = await criarCuidador();
 

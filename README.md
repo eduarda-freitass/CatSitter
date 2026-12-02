@@ -20,6 +20,12 @@ Instale as dependências:
 npm install
 ```
 
+Crie o arquivo `.env` a partir do exemplo e defina o `JWT_SECRET` (obrigatório; sem ele a API não inicia):
+
+```bash
+cp .env.example .env
+```
+
 Execute em modo de desenvolvimento:
 
 ```bash
@@ -40,13 +46,15 @@ npm test
 
 ## Rodando com Docker
 
-Com o Docker instalado, suba a API com:
+Com o Docker instalado, crie o `.env` (veja acima) e suba a API com:
 
 ```bash
 docker compose up -d --build
 ```
 
 A API ficará disponível em `http://localhost:3000`.
+
+O `docker compose` lê o `JWT_SECRET` do `.env` e recusa subir se ele não existir.
 
 O banco SQLite fica salvo no volume `catsitter-data`, então os dados são mantidos mesmo se o container for recriado.
 

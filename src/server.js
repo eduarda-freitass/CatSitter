@@ -1,6 +1,11 @@
 
 require("dotenv").config();
 
+if (!process.env.JWT_SECRET) {
+    console.error("Defina JWT_SECRET no .env (veja .env.example).");
+    process.exit(1);
+}
+
 const app = require("./app");
 const sequelize = require("./database/database");
 

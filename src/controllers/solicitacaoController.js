@@ -259,6 +259,28 @@ const aceitar = async (req, res) => {
         });
     }
 
+    // Um cuidador não pode aceitar duas solicitações na mesma data e horário.
+    // Só verifica se a solicitação ainda está pendente, para não acusar
+    // conflito com ela mesma quando o cuidador a aceita de novo.
+    const alvo = await Solicitacao.findByPk(req.params.id);
+
+    if (alvo && alvo.status === "PENDENTE") {
+        const conflito = await Solicitacao.findOne({
+            where: {
+                cuidadorId: req.usuario.id,
+                dataVisita: alvo.dataVisita,
+                horario: alvo.horario,
+                status: "ACEITA"
+            }
+        });
+
+        if (conflito) {
+            return res.status(409).json({
+                erro: "Cuidador já possui uma solicitação nesse dia e horário."
+            });
+        }
+    }
+
     // A atualização condicional impede que dois cuidadores
     // aceitem a mesma solicitação simultaneamente.
     const [quantidade] = await Solicitacao.update(
