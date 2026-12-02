@@ -13,15 +13,17 @@ import {
   listarSolicitacoes,
   Solicitacao,
 } from '../services/solicitacaoService';
+import { mensagemDeErro } from '../services/perfilService';
+import { formatarData } from '../utils/data';
 
 export default function HistoricoScreen() {
   const [historico, setHistorico] = useState<Solicitacao[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
+  const [erro, setErro] = useState('');
 
   const carregarHistorico = async () => {
     try {
-      setCarregando(true);
-
       const dados = await listarSolicitacoes();
 
       const concluidas = dados.filter(
@@ -36,8 +38,9 @@ export default function HistoricoScreen() {
       );
 
       setHistorico(animaisUnicos);
+      setErro('');
     } catch (error) {
-      console.error('Erro ao carregar histórico:', error);
+      setErro(mensagemDeErro(error));
     } finally {
       setCarregando(false);
     }
@@ -48,10 +51,6 @@ export default function HistoricoScreen() {
       carregarHistorico();
     }, [])
   );
-
-  const formatarData = (data: string) => {
-    return new Date(`${data}T00:00:00`).toLocaleDateString('pt-BR');
-  };
 
   const renderItem = ({ item }: { item: Solicitacao }) => (
     <View style={styles.card}>
@@ -68,7 +67,7 @@ export default function HistoricoScreen() {
       </Text>
 
       <Text style={styles.detalhe}>
-        Idade: {item.Gato?.idade ?? 'Não informada'}
+        Idade: {item.Gato?.idade != null ? `${item.Gato.idade} ${item.Gato.idade === 1 ? 'ano' : 'anos'}` : 'Não informada'}
       </Text>
 
       <View style={styles.divisor} />
@@ -113,8 +112,12 @@ export default function HistoricoScreen() {
         renderItem={renderItem}
         refreshControl={
           <RefreshControl
-            refreshing={carregando}
-            onRefresh={carregarHistorico}
+            refreshing={atualizando}
+            onRefresh={async () => {
+              setAtualizando(true);
+              await carregarHistorico();
+              setAtualizando(false);
+            }}
             tintColor="#B65BC8"
           />
         }
@@ -123,7 +126,7 @@ export default function HistoricoScreen() {
         }
         ListEmptyComponent={
           <Text style={styles.mensagemVazia}>
-            Você ainda não possui animais no histórico. 💜
+            {erro || 'Você ainda não possui animais no histórico. 💜'}
           </Text>
         }
       />

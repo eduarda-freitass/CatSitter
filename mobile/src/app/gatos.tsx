@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -12,17 +12,14 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { apiRequest } from '@/services/api';
-
-interface Gato {
-  id: number;
-  nome: string;
-  idade: number;
-  raca: string;
-  peso: number | null;
-  observacoes: string | null;
-  clienteId: number;
-}
+import { useFocusEffect } from 'expo-router';
+import {
+  Gato,
+  atualizarGato,
+  criarGato,
+  excluirGato,
+  listarGatos,
+} from '@/services/gatoService';
 
 export default function GatosScreen() {
   const router = useRouter();
@@ -48,8 +45,7 @@ export default function GatosScreen() {
 
   const carregarGatos = useCallback(async () => {
     try {
-      const resposta = await apiRequest('/gatos');
-      setGatos(resposta);
+      setGatos(await listarGatos());
     } catch (erro) {
       mostrarMensagem(
         'Erro',
@@ -60,9 +56,11 @@ export default function GatosScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    carregarGatos();
-  }, [carregarGatos]);
+  useFocusEffect(
+    useCallback(() => {
+      carregarGatos();
+    }, [carregarGatos])
+  );
 
   function limparFormulario() {
     setNome('');
@@ -83,7 +81,6 @@ export default function GatosScreen() {
   }
 
   async function salvarGato() {
-    console.log('BOTÃO DE CADASTRO CLICADO');
     if (!nome.trim() || !idade.trim() || !raca.trim()) {
       mostrarMensagem('Atenção', 'Preencha o nome, a idade e a raça.');
       return;
@@ -120,17 +117,11 @@ export default function GatosScreen() {
       setSalvando(true);
 
       if (editandoId !== null) {
-        await apiRequest(`/gatos/${editandoId}`, {
-          method: 'PUT',
-          body: JSON.stringify(dados),
-        });
+        await atualizarGato(editandoId, dados);
 
         mostrarMensagem('Sucesso', 'Informações atualizadas!');
       } else {
-        await apiRequest('/gatos', {
-          method: 'POST',
-          body: JSON.stringify(dados),
-        });
+        await criarGato(dados);
 
         mostrarMensagem('Sucesso', 'Gatinho cadastrado com sucesso!');
       }
@@ -149,9 +140,7 @@ export default function GatosScreen() {
 
   async function executarExclusao(id: number) {
     try {
-      await apiRequest(`/gatos/${id}`, {
-        method: 'DELETE',
-      });
+      await excluirGato(id);
 
       setGatos((atuais) => atuais.filter((gato) => gato.id !== id));
 

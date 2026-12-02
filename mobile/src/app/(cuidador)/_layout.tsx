@@ -1,8 +1,11 @@
 
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useGuardaSessao } from '@/hooks/useGuardaSessao';
 
 export default function CuidadorLayout() {
+  useGuardaSessao('cuidador');
+
   return (
     <Tabs
       screenOptions={{
@@ -22,6 +25,8 @@ export default function CuidadorLayout() {
         },
       }}
     >
+      <Tabs.Screen name="index" options={{ href: null }} />
+
       <Tabs.Screen
         name="explorar"
         options={{

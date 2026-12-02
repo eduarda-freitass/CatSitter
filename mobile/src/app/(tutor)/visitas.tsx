@@ -12,7 +12,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { apiRequest } from '@/services/api';
+import { Gato, listarGatos } from '@/services/gatoService';
+import { formatarData } from '@/utils/data';
 import {
   listarSolicitacoes,
   criarSolicitacao,
@@ -20,14 +21,6 @@ import {
   Solicitacao,
   NovaSolicitacao,
 } from '@/services/solicitacaoService';
-
-interface Gato {
-  id: number;
-  nome: string;
-  idade: number;
-  raca: string;
-  clienteId: number;
-}
 
 export default function VisitasTutorScreen() {
   const [gatos, setGatos] = useState<Gato[]>([]);
@@ -59,7 +52,7 @@ export default function VisitasTutorScreen() {
   const carregarDados = useCallback(async () => {
     try {
       const [listaGatos, listaSolicitacoes] = await Promise.all([
-        apiRequest('/gatos'),
+        listarGatos(),
         listarSolicitacoes(),
       ]);
 
@@ -231,11 +224,6 @@ export default function VisitasTutorScreen() {
         onPress: executar,
       },
     ]);
-  }
-
-  function formatarData(data: string) {
-    const [ano, mes, dia] = data.split('-');
-    return `${dia}/${mes}/${ano}`;
   }
 
   function statusTexto(status: string) {

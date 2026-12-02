@@ -22,20 +22,20 @@ export default function SolicitacoesScreen() {
 
   const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
+  const [erro, setErro] = useState('');
   const [aceitando, setAceitando] = useState<number | null>(null);
 
   const carregarSolicitacoes = useCallback(async () => {
     try {
-      setCarregando(true);
-
       const dados = await listarSolicitacoes();
 
       setSolicitacoes(
         dados.filter((item) => item.status === 'PENDENTE')
       );
+      setErro('');
     } catch (error) {
-      Alert.alert(
-        'Erro',
+      setErro(
         error instanceof Error
           ? error.message
           : 'Não foi possível carregar as solicitações.'
@@ -187,16 +187,20 @@ export default function SolicitacoesScreen() {
           keyExtractor={(item) => String(item.id)}
           renderItem={renderItem}
           contentContainerStyle={styles.list}
-          refreshing={carregando}
-          onRefresh={carregarSolicitacoes}
+          refreshing={atualizando}
+          onRefresh={async () => {
+            setAtualizando(true);
+            await carregarSolicitacoes();
+            setAtualizando(false);
+          }}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text style={styles.emptyIcon}>🐾</Text>
               <Text style={styles.emptyTitle}>
-                Nenhuma solicitação disponível
+                {erro ? 'Não foi possível carregar' : 'Nenhuma solicitação disponível'}
               </Text>
               <Text style={styles.emptyText}>
-                Quando um tutor solicitar um serviço, ele aparecerá aqui.
+                {erro || 'Quando um tutor solicitar um serviço, ele aparecerá aqui.'}
               </Text>
             </View>
           }

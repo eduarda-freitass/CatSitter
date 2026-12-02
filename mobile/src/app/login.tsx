@@ -165,18 +165,6 @@ export default function LoginScreen() {
         </View>
 
         <TouchableOpacity
-          style={styles.forgotButton}
-          onPress={() =>
-            mostrarMensagem(
-              'Recuperar senha',
-              'Funcionalidade em desenvolvimento.'
-            )
-          }
-        >
-          <Text style={styles.forgotText}>Esqueci minha senha</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
           style={styles.loginButton}
           onPress={handleLogin}
           activeOpacity={0.8}
@@ -315,16 +303,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 15,
     padding: 5,
-  },
-  forgotButton: {
-    alignSelf: 'flex-end',
-    marginTop: 14,
-    marginBottom: 26,
-  },
-  forgotText: {
-    color: '#673AB7',
-    fontSize: 12,
-    fontWeight: '600',
   },
   loginButton: {
     height: 52,

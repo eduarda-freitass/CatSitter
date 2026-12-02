@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,10 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { obterSessao } from '@/services/authService';
+import { mensagemDeErro } from '@/services/perfilService';
+import { formatarData, hojeISO } from '@/utils/data';
 import {
   listarSolicitacoes,
   Solicitacao,
@@ -25,30 +28,35 @@ const CORES = {
 };
 
 export default function TutorHomeScreen() {
-  const [nome, setNome] = useState('Tutora');
+  const [nome, setNome] = useState('Tutor');
   const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
 
-  useEffect(() => {
-    async function carregarDados() {
-      try {
-        const sessao = await obterSessao();
+  // Recarrega sempre que a aba ganha foco, para refletir mudanças do cuidador.
+  useFocusEffect(
+    useCallback(() => {
+      async function carregarDados() {
+        try {
+          const sessao = await obterSessao();
 
-        if (sessao?.usuario?.nome) {
-          setNome(sessao.usuario.nome.split(' ')[0]);
+          if (sessao?.usuario?.nome) {
+            setNome(sessao.usuario.nome.split(' ')[0]);
+          }
+
+          const dados = await listarSolicitacoes();
+          setSolicitacoes(dados);
+          setErro('');
+        } catch (e) {
+          setErro(mensagemDeErro(e));
+        } finally {
+          setCarregando(false);
         }
-
-        const dados = await listarSolicitacoes();
-        setSolicitacoes(dados);
-      } catch (erro) {
-        console.error('Erro ao carregar início:', erro);
-      } finally {
-        setCarregando(false);
       }
-    }
 
-    carregarDados();
-  }, []);
+      carregarDados();
+    }, [])
+  );
 
   const pendentes = solicitacoes.filter(
     (item) => item.status === 'PENDENTE'
@@ -62,20 +70,13 @@ export default function TutorHomeScreen() {
     (item) => item.status === 'CONCLUIDA'
   );
 
-  const proximasVisitas = [...aceitas].sort(
-    (a, b) =>
-      new Date(a.dataVisita).getTime() -
-      new Date(b.dataVisita).getTime()
-  );
+  const hoje = hojeISO();
+
+  const proximasVisitas = aceitas
+    .filter((item) => item.dataVisita >= hoje)
+    .sort((a, b) => a.dataVisita.localeCompare(b.dataVisita));
 
   const visitasRecentes = [...concluidas].reverse().slice(0, 3);
-
-  function formatarData(data: string) {
-    return new Date(data).toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'short',
-    });
-  }
 
   function CartaoResumo({
     titulo,
@@ -101,7 +102,7 @@ export default function TutorHomeScreen() {
       <View style={styles.cartaoVisita}>
         <View style={styles.linhaVisita}>
           <Text style={styles.nomeVisita}>
-            Visita #{item.id}
+            {item.Gato?.nome ?? `Visita #${item.id}`}
           </Text>
 
           <View
@@ -120,7 +121,7 @@ export default function TutorHomeScreen() {
                   : styles.textoAceita,
               ]}
             >
-              {item.status}
+              {item.status === 'PENDENTE' ? 'Pendente' : item.status === 'ACEITA' ? 'Aceita' : 'Concluída'}
             </Text>
           </View>
         </View>
@@ -167,6 +168,8 @@ export default function TutorHomeScreen() {
           Que bom ter você por aqui.
         </Text>
       </View>
+
+      {erro ? <Text style={styles.erro}>{erro}</Text> : null}
 
       <Text style={styles.tituloSecao}>
         Resumo das visitas
@@ -237,6 +240,14 @@ export default function TutorHomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  erro: {
+    color: '#D94B65',
+    backgroundColor: '#FDECEF',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 12,
+    textAlign: 'center',
+  },
   container: {
     flex: 1,
     backgroundColor: CORES.fundo,

@@ -1,8 +1,11 @@
 
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useGuardaSessao } from '@/hooks/useGuardaSessao';
 
 export default function TutorLayout() {
+  useGuardaSessao('cliente');
+
   return (
     <Tabs
       screenOptions={{

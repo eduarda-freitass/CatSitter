@@ -22,20 +22,20 @@ export default function AtendimentosScreen() {
 
   const [atendimentos, setAtendimentos] = useState<Solicitacao[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
+  const [erro, setErro] = useState('');
   const [concluindo, setConcluindo] = useState<number | null>(null);
 
   const carregarAtendimentos = useCallback(async () => {
     try {
-      setCarregando(true);
-
       const dados = await listarSolicitacoes();
 
       setAtendimentos(
         dados.filter((item) => item.status === 'ACEITA')
       );
+      setErro('');
     } catch (error) {
-      Alert.alert(
-        'Erro',
+      setErro(
         error instanceof Error
           ? error.message
           : 'Não foi possível carregar os atendimentos.'
@@ -189,16 +189,20 @@ export default function AtendimentosScreen() {
           keyExtractor={(item) => String(item.id)}
           renderItem={renderItem}
           contentContainerStyle={styles.list}
-          refreshing={carregando}
-          onRefresh={carregarAtendimentos}
+          refreshing={atualizando}
+          onRefresh={async () => {
+            setAtualizando(true);
+            await carregarAtendimentos();
+            setAtualizando(false);
+          }}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text style={styles.emptyIcon}>🐾</Text>
               <Text style={styles.emptyTitle}>
-                Nenhum atendimento em andamento
+                {erro ? 'Não foi possível carregar' : 'Nenhum atendimento em andamento'}
               </Text>
               <Text style={styles.emptyText}>
-                Os serviços que você aceitar aparecerão aqui.
+                {erro || 'Os serviços que você aceitar aparecerão aqui.'}
               </Text>
             </View>
           }

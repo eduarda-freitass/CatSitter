@@ -23,7 +23,6 @@ export default function CadastroScreen() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [telefone, setTelefone] = useState('');
-  const [regiao, setRegiao] = useState('');
   const [sobre, setSobre] = useState('');
   const [valorVisita, setValorVisita] = useState('');
   const [carregando, setCarregando] = useState(false);
@@ -199,15 +198,6 @@ export default function CadastroScreen() {
         </TouchableOpacity>
       </View>
 
-      {tipo === 'cuidador' && (
-        <View style={styles.photoContainer}>
-          <View style={styles.photoCircle}>
-            <Text style={styles.photoIcon}>＋</Text>
-          </View>
-          <Text style={styles.photoText}>Adicionar foto</Text>
-        </View>
-      )}
-
       {renderInput('Nome completo', 'Seu nome completo', nome, setNome)}
 
       {renderInput(
@@ -256,13 +246,6 @@ export default function CadastroScreen() {
 
       {tipo === 'cuidador' && (
         <>
-          {renderInput(
-            'Região de atendimento',
-            'Ex.: Centro e bairros próximos',
-            regiao,
-            setRegiao
-          )}
-
           {renderInput(
             'Sobre você e sua experiência',
             'Conte um pouco sobre sua experiência com gatos',
@@ -382,30 +365,6 @@ const styles = StyleSheet.create({
   },
   roleTextSelected: {
     color: '#FFFFFF',
-  },
-  photoContainer: {
-    alignItems: 'center',
-    marginVertical: 15,
-  },
-  photoCircle: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: '#FCEAF3',
-    borderWidth: 1,
-    borderColor: '#EC75AC',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  photoIcon: {
-    color: '#EC75AC',
-    fontSize: 30,
-  },
-  photoText: {
-    color: '#EC75AC',
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 7,
   },
   field: {
     marginTop: 8,
