@@ -1,5 +1,5 @@
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -10,14 +10,19 @@ import {
   Alert,
   Platform,
   ActivityIndicator,
+  ScrollViewInstance,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Gato, listarGatos } from '@/services/gatoService';
 import { formatarData } from '@/utils/data';
+import { confirmar } from '@/utils/dialogo';
+import { parseValor } from '@/utils/validacao';
 import {
   listarSolicitacoes,
   criarSolicitacao,
   cancelarSolicitacao,
+  atualizarSolicitacao,
+  excluirSolicitacao,
   Solicitacao,
   NovaSolicitacao,
 } from '@/services/solicitacaoService';
@@ -25,6 +30,10 @@ import {
 export default function VisitasTutorScreen() {
   const [gatos, setGatos] = useState<Gato[]>([]);
   const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>([]);
+
+  const rolagem = useRef<ScrollViewInstance>(null);
+  // Id da solicitação em edição; null = formulário cria uma nova.
+  const [editandoId, setEditandoId] = useState<number | null>(null);
 
   const [gatoId, setGatoId] = useState<number | null>(null);
   const [dataVisita, setDataVisita] = useState('');
@@ -76,7 +85,20 @@ export default function VisitasTutorScreen() {
     }, [carregarDados])
   );
 
+  function iniciarEdicao(item: Solicitacao) {
+    setEditandoId(item.id);
+    setGatoId(item.gatoId);
+    setDataVisita(item.dataVisita);
+    setHorario(item.horario);
+    setServicos(item.servicos);
+    setValor(String(item.valor).replace('.', ','));
+    setObservacoes(item.observacoes ?? '');
+    setCalendarioAberto(false);
+    rolagem.current?.scrollTo({ y: 0, animated: true });
+  }
+
   function limparFormulario() {
+    setEditandoId(null);
     setGatoId(null);
     setDataVisita('');
     setHorario('');
@@ -129,7 +151,7 @@ export default function VisitasTutorScreen() {
 
     const dataValida = /^\d{4}-\d{2}-\d{2}$/.test(dataVisita);
     const horarioValido = /^([01]\d|2[0-3]):[0-5]\d$/.test(horario);
-    const valorNumerico = Number(valor.replace(',', '.'));
+    const valorNumerico = parseValor(valor);
 
     if (!dataValida) {
       mensagem('Atenção', 'Selecione uma data válida.');
@@ -175,9 +197,22 @@ export default function VisitasTutorScreen() {
     try {
       setSalvando(true);
 
-      await criarSolicitacao(dados);
+      if (editandoId !== null) {
+        await atualizarSolicitacao(editandoId, {
+          dataVisita,
+          horario,
+          servicos: dados.servicos,
+          valor: valorNumerico,
+          observacoes: dados.observacoes,
+        });
 
-      mensagem('Sucesso', 'Sua solicitação foi criada!');
+        mensagem('Sucesso', 'Solicitação atualizada!');
+      } else {
+        await criarSolicitacao(dados);
+
+        mensagem('Sucesso', 'Sua solicitação foi criada!');
+      }
+
       limparFormulario();
       await carregarDados();
     } catch (error) {
@@ -185,7 +220,7 @@ export default function VisitasTutorScreen() {
         'Erro',
         error instanceof Error
           ? error.message
-          : 'Não foi possível criar a solicitação.'
+          : 'Não foi possível salvar a solicitação.'
       );
     } finally {
       setSalvando(false);
@@ -226,6 +261,36 @@ export default function VisitasTutorScreen() {
     ]);
   }
 
+  async function handleExcluir(id: number) {
+    const ok = await confirmar(
+      'Excluir solicitação',
+      'Deseja realmente excluir esta solicitação?',
+      'Excluir'
+    );
+
+    if (!ok) {
+      return;
+    }
+
+    try {
+      await excluirSolicitacao(id);
+
+      if (editandoId === id) {
+        limparFormulario();
+      }
+
+      mensagem('Sucesso', 'Solicitação excluída.');
+      await carregarDados();
+    } catch (error) {
+      mensagem(
+        'Erro',
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível excluir.'
+      );
+    }
+  }
+
   function statusTexto(status: string) {
     const nomes: Record<string, string> = {
       PENDENTE: 'Pendente',
@@ -247,6 +312,7 @@ export default function VisitasTutorScreen() {
 
   return (
     <ScrollView
+      ref={rolagem}
       style={styles.container}
       contentContainerStyle={styles.content}
     >
@@ -258,14 +324,22 @@ export default function VisitasTutorScreen() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Nova solicitação</Text>
+        <Text style={styles.sectionTitle}>
+          {editandoId !== null ? 'Editar solicitação' : 'Nova solicitação'}
+        </Text>
         <Text style={styles.description}>
           Preencha os dados para encontrar um cuidador.
         </Text>
 
-        <Text style={styles.label}>Escolha seu gatinho *</Text>
+        <Text style={styles.label}>
+          {editandoId !== null ? 'Gatinho' : 'Escolha seu gatinho *'}
+        </Text>
 
-        {gatos.length === 0 ? (
+        {editandoId !== null ? (
+          <Text style={styles.gatoNome}>
+            🐱 {gatos.find((g) => g.id === gatoId)?.nome || 'Gatinho'}
+          </Text>
+        ) : gatos.length === 0 ? (
           <Text style={styles.emptyText}>
             Você ainda não cadastrou nenhum gato. Cadastre um gatinho na aba Gatos primeiro.
           </Text>
@@ -447,9 +521,22 @@ export default function VisitasTutorScreen() {
           disabled={salvando || gatos.length === 0}
         >
           <Text style={styles.buttonText}>
-            {salvando ? 'Enviando...' : 'Criar solicitação'}
+            {salvando
+              ? 'Enviando...'
+              : editandoId !== null
+                ? 'Salvar alterações'
+                : 'Criar solicitação'}
           </Text>
         </TouchableOpacity>
+
+        {editandoId !== null ? (
+          <TouchableOpacity
+            style={styles.cancelButton}
+            onPress={limparFormulario}
+          >
+            <Text style={styles.cancelButtonText}>Cancelar edição</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       <Text style={styles.sectionTitle}>Minhas solicitações</Text>
@@ -490,6 +577,24 @@ export default function VisitasTutorScreen() {
               <Text style={styles.visitInfo}>
                 Observações: {item.observacoes}
               </Text>
+            ) : null}
+
+            {item.status === 'PENDENTE' ? (
+              <View style={styles.acoesLinha}>
+                <TouchableOpacity
+                  style={[styles.acaoPequena, styles.editButton]}
+                  onPress={() => iniciarEdicao(item)}
+                >
+                  <Text style={styles.editButtonText}>Editar</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.acaoPequena, styles.cancelButton]}
+                  onPress={() => handleExcluir(item.id)}
+                >
+                  <Text style={styles.cancelButtonText}>Excluir</Text>
+                </TouchableOpacity>
+              </View>
             ) : null}
 
             {item.status === 'PENDENTE' || item.status === 'ACEITA' ? (
@@ -747,6 +852,25 @@ const styles = StyleSheet.create({
   },
   cancelButtonText: {
     color: '#D64B8C',
+    fontWeight: 'bold',
+    fontSize: 13,
+  },
+  acoesLinha: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  acaoPequena: {
+    flex: 1,
+  },
+  editButton: {
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 20,
+    backgroundColor: '#EDE5FA',
+    alignItems: 'center',
+  },
+  editButtonText: {
+    color: '#6B3AC4',
     fontWeight: 'bold',
     fontSize: 13,
   },

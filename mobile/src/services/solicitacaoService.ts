@@ -46,6 +46,22 @@ export async function criarSolicitacao(
   });
 }
 
+export type EdicaoSolicitacao = Omit<NovaSolicitacao, 'gatoId'>;
+
+export async function atualizarSolicitacao(
+  id: number,
+  dados: EdicaoSolicitacao
+): Promise<Solicitacao> {
+  return apiRequest(`/solicitacoes/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(dados),
+  });
+}
+
+export async function excluirSolicitacao(id: number): Promise<void> {
+  await apiRequest(`/solicitacoes/${id}`, { method: 'DELETE' });
+}
+
 export async function aceitarSolicitacao(
   id: number
 ): Promise<Solicitacao> {
