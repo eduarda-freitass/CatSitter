@@ -1,0 +1,141 @@
+# Requisições da API CatSitter (VS Code "REST Client" ou IntelliJ HTTP Client).
+# Suba a API (npm run seed && npm run dev) e execute cada bloco de cima para baixo.
+# Contas do seed: tutor@catsitter.com e cuidador@catsitter.com, senha 123456.
+
+@base = http://localhost:3000
+
+### Login do tutor (guarda o token)
+# @name loginTutor
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "tutor@catsitter.com", "senha": "123456", "tipo": "cliente" }
+
+###
+@tokenTutor = {{loginTutor.response.body.token}}
+@tutorId = {{loginTutor.response.body.usuario.id}}
+
+### Login do cuidador (guarda o token)
+# @name loginCuidador
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "cuidador@catsitter.com", "senha": "123456", "tipo": "cuidador" }
+
+###
+@tokenCuidador = {{loginCuidador.response.body.token}}
+
+### Erro: login com senha errada (401)
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "tutor@catsitter.com", "senha": "errada", "tipo": "cliente" }
+
+### Erro: sem token (401)
+GET {{base}}/solicitacoes
+
+### Cadastro público de tutor
+POST {{base}}/clientes
+Content-Type: application/json
+
+{ "nome": "Ana Lima", "email": "ana@email.com", "senha": "123456", "telefone": "88999990003" }
+
+### Erro: cadastro sem campos (400)
+POST {{base}}/clientes
+Content-Type: application/json
+
+{}
+
+### Perfil do próprio tutor
+GET {{base}}/clientes/{{tutorId}}
+Authorization: Bearer {{tokenTutor}}
+
+### Erro: listagem geral não existe (404)
+GET {{base}}/clientes
+Authorization: Bearer {{tokenTutor}}
+
+### Gatos do tutor
+GET {{base}}/gatos
+Authorization: Bearer {{tokenTutor}}
+
+### Cadastrar gato
+# @name novoGato
+POST {{base}}/gatos
+Authorization: Bearer {{tokenTutor}}
+Content-Type: application/json
+
+{ "nome": "Luna", "idade": 2, "raca": "SRD", "peso": 3.1, "observacoes": "Tímida" }
+
+###
+@gatoId = {{novoGato.response.body.id}}
+
+### Editar gato
+PUT {{base}}/gatos/{{gatoId}}
+Authorization: Bearer {{tokenTutor}}
+Content-Type: application/json
+
+{ "nome": "Luna", "idade": 3, "raca": "SRD", "peso": 3.2, "observacoes": "Tímida" }
+
+### Excluir gato
+DELETE {{base}}/gatos/{{gatoId}}
+Authorization: Bearer {{tokenTutor}}
+
+### Criar solicitação (use o id de um gato seu)
+# @name novaSolicitacao
+POST {{base}}/solicitacoes
+Authorization: Bearer {{tokenTutor}}
+Content-Type: application/json
+
+{ "dataVisita": "2026-12-20", "horario": "10:00", "servicos": "Alimentação e limpeza da caixa", "valor": 50, "gatoId": 1 }
+
+###
+@solicitacaoId = {{novaSolicitacao.response.body.id}}
+
+### Erro: data fora do formato (400)
+POST {{base}}/solicitacoes
+Authorization: Bearer {{tokenTutor}}
+Content-Type: application/json
+
+{ "dataVisita": "20/12/2026", "horario": "10:00", "servicos": "x", "valor": 50, "gatoId": 1 }
+
+### Editar solicitação pendente
+PUT {{base}}/solicitacoes/{{solicitacaoId}}
+Authorization: Bearer {{tokenTutor}}
+Content-Type: application/json
+
+{ "valor": 65.5 }
+
+### Solicitações do tutor
+GET {{base}}/solicitacoes
+Authorization: Bearer {{tokenTutor}}
+
+### Cuidador: pendentes e as dele (nome do tutor, sem telefone)
+GET {{base}}/solicitacoes
+Authorization: Bearer {{tokenCuidador}}
+
+### Cuidador aceita (200; 409 se já tiver visita no mesmo dia e horário)
+PATCH {{base}}/solicitacoes/{{solicitacaoId}}/aceitar
+Authorization: Bearer {{tokenCuidador}}
+
+### Detalhe (depois de aceitar, o cuidador vê o telefone do tutor)
+GET {{base}}/solicitacoes/{{solicitacaoId}}
+Authorization: Bearer {{tokenCuidador}}
+
+### Cuidador conclui
+PATCH {{base}}/solicitacoes/{{solicitacaoId}}/concluir
+Authorization: Bearer {{tokenCuidador}}
+
+### Cancelar (tutor dono ou cuidador responsável; PENDENTE ou ACEITA)
+PATCH {{base}}/solicitacoes/{{solicitacaoId}}/cancelar
+Authorization: Bearer {{tokenTutor}}
+
+### Erro: tutor não aceita visita (403)
+PATCH {{base}}/solicitacoes/{{solicitacaoId}}/aceitar
+Authorization: Bearer {{tokenTutor}}
+
+### Excluir solicitação pendente
+DELETE {{base}}/solicitacoes/{{solicitacaoId}}
+Authorization: Bearer {{tokenTutor}}
+
+### Erro: rota inexistente (404)
+GET {{base}}/rota-que-nao-existe

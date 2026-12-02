@@ -1,10 +1,91 @@
-process.env.NODE_ENV = "test";
+﻿process.env.NODE_ENV = "test";
 
 const request = require("supertest");
 const app = require("../src/app");
 const sequelize = require("../src/database/database");
+const { authHeader } = require("./helpers/auth");
 
 require("../src/models");
+
+let contador = 0;
+
+async function criarClienteEGato() {
+    contador += 1;
+
+    const resposta = await request(app)
+        .post("/clientes")
+        .send({
+            nome: "Maria",
+            email: `maria${contador}@email.com`,
+            senha: "123456",
+            telefone: "88999999999"
+        });
+
+    const cliente = resposta.body;
+
+    const gatoResposta = await request(app)
+        .post("/gatos")
+        .set("Authorization", authHeader(cliente.id, "cliente"))
+        .send({
+            nome: "Mel",
+            idade: 3,
+            raca: "SRD",
+            peso: 4.2,
+            observacoes: "Gosta de brincar"
+        });
+
+    return { cliente, gato: gatoResposta.body };
+}
+
+async function criarCuidador() {
+    contador += 1;
+
+    const resposta = await request(app)
+        .post("/cuidadores")
+        .send({
+            nome: "Carlos",
+            email: `carlos${contador}@email.com`,
+            senha: "123456",
+            telefone: "88977777777",
+            experiencia: "Experiência com gatos",
+            valorVisita: 50
+        });
+
+    return resposta.body;
+}
+
+function criarSolicitacao(cliente, gato, extras = {}) {
+    return request(app)
+        .post("/solicitacoes")
+        .set("Authorization", authHeader(cliente.id, "cliente"))
+        .send({
+            dataVisita: "2026-10-10",
+            horario: "14:00",
+            servicos: "Alimentação e limpeza da caixa",
+            observacoes: "Visita normal",
+            valor: 50,
+            gatoId: gato.id,
+            ...extras
+        });
+}
+
+function aceitar(solicitacaoId, cuidador) {
+    return request(app)
+        .patch(`/solicitacoes/${solicitacaoId}/aceitar`)
+        .set("Authorization", authHeader(cuidador.id, "cuidador"));
+}
+
+function concluir(solicitacaoId, cuidador) {
+    return request(app)
+        .patch(`/solicitacoes/${solicitacaoId}/concluir`)
+        .set("Authorization", authHeader(cuidador.id, "cuidador"));
+}
+
+function cancelar(solicitacaoId, cliente) {
+    return request(app)
+        .patch(`/solicitacoes/${solicitacaoId}/cancelar`)
+        .set("Authorization", authHeader(cliente.id, "cliente"));
+}
 
 beforeEach(async () => {
     await sequelize.sync({ force: true });
@@ -16,68 +97,10 @@ afterAll(async () => {
 
 describe("Solicitações", () => {
 
-    // Função auxiliar para criar cliente + gato
-    async function criarClienteEGato() {
-
-        const cliente = await request(app)
-            .post("/clientes")
-            .send({
-                nome: "Maria",
-                email: `maria${Date.now()}@email.com`,
-                senha: "123456",
-                telefone: "88999999999"
-            });
-
-        const gato = await request(app)
-            .post("/gatos")
-            .send({
-                nome: "Mel",
-                idade: 3,
-                raca: "SRD",
-                peso: 4.2,
-                observacoes: "Gosta de brincar",
-                clienteId: cliente.body.id
-            });
-
-        return {
-            cliente: cliente.body,
-            gato: gato.body
-        };
-    }
-
-
-    // Função auxiliar para criar um cuidador
-    async function criarCuidador() {
-
-        const cuidador = await request(app)
-            .post("/cuidadores")
-            .send({
-                nome: "Carlos",
-                email: `carlos${Date.now()}@email.com`,
-                senha: "123456",
-                telefone: "88977777777",
-                experiencia: "Experiência com gatos",
-                valorVisita: 50
-            });
-
-        return cuidador.body;
-    }
-
-
     test("deve criar uma solicitação com sucesso", async () => {
+        const { cliente, gato } = await criarClienteEGato();
 
-        const { gato } = await criarClienteEGato();
-
-        const resposta = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Alimentação e limpeza da caixa",
-                observacoes: "Dar atenção para a gata",
-                valor: 50,
-                gatoId: gato.id
-            });
+        const resposta = await criarSolicitacao(cliente, gato);
 
         expect(resposta.status).toBe(201);
         expect(resposta.body.gatoId).toBe(gato.id);
@@ -85,29 +108,33 @@ describe("Solicitações", () => {
     });
 
 
-    test("deve aceitar uma solicitação pendente", async () => {
+    test("deve rejeitar criação sem token", async () => {
+        const resposta = await request(app)
+            .post("/solicitacoes")
+            .send({});
 
+        expect(resposta.status).toBe(401);
+    });
+
+
+    test("não deve criar solicitação para gato de outro tutor", async () => {
         const { gato } = await criarClienteEGato();
+        const { cliente: outro } = await criarClienteEGato();
+
+        const resposta = await criarSolicitacao(outro, gato);
+
+        expect(resposta.status).toBe(403);
+    });
+
+
+    test("deve aceitar uma solicitação pendente", async () => {
+        const { cliente, gato } = await criarClienteEGato();
         const cuidador = await criarCuidador();
 
-        const solicitacao = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Alimentação e limpeza",
-                observacoes: "Visita normal",
-                valor: 50,
-                gatoId: gato.id
-            });
-
+        const solicitacao = await criarSolicitacao(cliente, gato);
         expect(solicitacao.status).toBe(201);
 
-        const resposta = await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/aceitar`)
-            .send({
-                cuidadorId: cuidador.id
-            });
+        const resposta = await aceitar(solicitacao.body.id, cuidador);
 
         expect(resposta.status).toBe(200);
         expect(resposta.body.status).toBe("ACEITA");
@@ -115,316 +142,181 @@ describe("Solicitações", () => {
     });
 
 
+    test("tutor não deve conseguir aceitar solicitação", async () => {
+        const { cliente, gato } = await criarClienteEGato();
+
+        const solicitacao = await criarSolicitacao(cliente, gato);
+
+        const resposta = await request(app)
+            .patch(`/solicitacoes/${solicitacao.body.id}/aceitar`)
+            .set("Authorization", authHeader(cliente.id, "cliente"));
+
+        expect(resposta.status).toBe(403);
+    });
+
+
     test("não deve permitir aceitar uma solicitação que já foi aceita", async () => {
-
-        const { gato } = await criarClienteEGato();
-
+        const { cliente, gato } = await criarClienteEGato();
         const cuidador1 = await criarCuidador();
+        const cuidador2 = await criarCuidador();
 
-        const cuidador2 = await request(app)
-            .post("/cuidadores")
-            .send({
-                nome: "Ana",
-                email: `ana${Date.now()}@email.com`,
-                senha: "123456",
-                telefone: "88966666666",
-                experiencia: "Cuidados com gatos",
-                valorVisita: 60
-            });
-
-        const solicitacao = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Alimentação",
-                observacoes: "Visita normal",
-                valor: 50,
-                gatoId: gato.id
-            });
-
+        const solicitacao = await criarSolicitacao(cliente, gato);
         expect(solicitacao.status).toBe(201);
 
-        // Primeiro cuidador aceita
-        const primeiraAceitacao = await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/aceitar`)
-            .send({
-                cuidadorId: cuidador1.id
-            });
+        const primeira = await aceitar(solicitacao.body.id, cuidador1);
+        expect(primeira.status).toBe(200);
 
-        expect(primeiraAceitacao.status).toBe(200);
+        const segunda = await aceitar(solicitacao.body.id, cuidador2);
 
-        // Segundo cuidador tenta aceitar
-        const segundaAceitacao = await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/aceitar`)
-            .send({
-                cuidadorId: cuidador2.body.id
-            });
-
-        expect(segundaAceitacao.status).toBe(409);
-        expect(segundaAceitacao.body.erro)
+        expect(segunda.status).toBe(409);
+        expect(segunda.body.erro)
             .toBe("Essa solicitação já foi aceita ou não está disponível.");
     });
 
 
     test("deve concluir uma solicitação aceita", async () => {
-
-        const { gato } = await criarClienteEGato();
+        const { cliente, gato } = await criarClienteEGato();
         const cuidador = await criarCuidador();
 
-        const solicitacao = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Alimentação",
-                observacoes: "Visita normal",
-                valor: 50,
-                gatoId: gato.id
-            });
+        const solicitacao = await criarSolicitacao(cliente, gato);
+        await aceitar(solicitacao.body.id, cuidador);
 
-        expect(solicitacao.status).toBe(201);
-
-        const aceitacao = await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/aceitar`)
-            .send({
-                cuidadorId: cuidador.id
-            });
-
-        expect(aceitacao.status).toBe(200);
-
-        const resposta = await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/concluir`);
+        const resposta = await concluir(solicitacao.body.id, cuidador);
 
         expect(resposta.status).toBe(200);
         expect(resposta.body.status).toBe("CONCLUIDA");
     });
 
 
-    test("não deve concluir uma solicitação que ainda está pendente", async () => {
+    test("outro cuidador não deve concluir a solicitação", async () => {
+        const { cliente, gato } = await criarClienteEGato();
+        const dono = await criarCuidador();
+        const outro = await criarCuidador();
 
-        const { gato } = await criarClienteEGato();
+        const solicitacao = await criarSolicitacao(cliente, gato);
+        await aceitar(solicitacao.body.id, dono);
 
-        const solicitacao = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Alimentação",
-                observacoes: "Visita normal",
-                valor: 50,
-                gatoId: gato.id
-            });
+        const resposta = await concluir(solicitacao.body.id, outro);
 
-        expect(solicitacao.status).toBe(201);
+        expect(resposta.status).toBe(403);
+    });
 
-        const resposta = await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/concluir`);
 
-        expect(resposta.status).toBe(409);
+        test("cuidador que não aceitou a solicitação não deve concluí-la", async () => {
+        const { cliente, gato } = await criarClienteEGato();
+        const cuidador = await criarCuidador();
+
+        const solicitacao = await criarSolicitacao(cliente, gato);
+
+        const resposta = await concluir(solicitacao.body.id, cuidador);
+
+        expect(resposta.status).toBe(403);
         expect(resposta.body.erro)
+            .toBe("Você não pode concluir uma solicitação de outro cuidador.");
+    });
+
+
+    test("não deve concluir uma solicitação que já foi concluída", async () => {
+        const { cliente, gato } = await criarClienteEGato();
+        const cuidador = await criarCuidador();
+
+        const solicitacao = await criarSolicitacao(cliente, gato);
+        await aceitar(solicitacao.body.id, cuidador);
+
+        const primeira = await concluir(solicitacao.body.id, cuidador);
+        expect(primeira.status).toBe(200);
+
+        const segunda = await concluir(solicitacao.body.id, cuidador);
+
+        expect(segunda.status).toBe(409);
+        expect(segunda.body.erro)
             .toBe("A solicitação precisa estar aceita para ser concluída.");
     });
 
-    //adicionando teste da nova função de cancelar a solicitação
 
     test("deve cancelar uma solicitação pendente", async () => {
+        const { cliente, gato } = await criarClienteEGato();
 
-        const { gato } = await criarClienteEGato();
+        const solicitacao = await criarSolicitacao(cliente, gato);
 
-        const solicitacao = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Alimentação",
-                observacoes: "Visita normal",
-                valor: 50,
-                gatoId: gato.id
-            });
-
-        expect(solicitacao.status).toBe(201);
-
-        const resposta = await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/cancelar`);
+        const resposta = await cancelar(solicitacao.body.id, cliente);
 
         expect(resposta.status).toBe(200);
         expect(resposta.body.status).toBe("CANCELADA");
     });
 
-    test("não deve permitir cancelar uma solicitação concluída", async () => {
 
-        const { gato } = await criarClienteEGato();
+    test("não deve permitir cancelar uma solicitação concluída", async () => {
+        const { cliente, gato } = await criarClienteEGato();
         const cuidador = await criarCuidador();
 
-        const solicitacao = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Alimentação",
-                observacoes: "Visita normal",
-                valor: 50,
-                gatoId: gato.id
-            });
+        const solicitacao = await criarSolicitacao(cliente, gato);
+        await aceitar(solicitacao.body.id, cuidador);
+        await concluir(solicitacao.body.id, cuidador);
 
-        const aceitacao = await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/aceitar`)
-            .send({
-                cuidadorId: cuidador.id
-            });
+        const resposta = await cancelar(solicitacao.body.id, cliente);
 
-        expect(aceitacao.status).toBe(200);
-
-        const conclusao = await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/concluir`);
-
-        expect(conclusao.status).toBe(200);
-
-        const cancelamento = await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/cancelar`);
-
-        expect(cancelamento.status).toBe(409);
-
-        expect(cancelamento.body.erro)
+        expect(resposta.status).toBe(409);
+        expect(resposta.body.erro)
             .toBe("Essa solicitação não pode ser cancelada.");
     });
 
 
     test("não deve permitir que um cuidador aceite duas solicitações no mesmo dia e horário", async () => {
-
-        const { gato } = await criarClienteEGato();
+        const { cliente, gato } = await criarClienteEGato();
         const cuidador = await criarCuidador();
 
-    // Primeira solicitação
-        const solicitacao1 = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Alimentação",
-                observacoes: "Primeira visita",
-                valor: 50,
-                gatoId: gato.id
-            });
+        const solicitacao1 = await criarSolicitacao(cliente, gato);
+        const primeira = await aceitar(solicitacao1.body.id, cuidador);
+        expect(primeira.status).toBe(200);
 
-        expect(solicitacao1.status).toBe(201);
+        const solicitacao2 = await criarSolicitacao(cliente, gato, {
+            servicos: "Limpeza da caixa"
+        });
 
-    // Cuidador aceita a primeira solicitação
-        const primeiraAceitacao = await request(app)
-            .patch(`/solicitacoes/${solicitacao1.body.id}/aceitar`)
-            .send({
-                cuidadorId: cuidador.id
-            });
+        const segunda = await aceitar(solicitacao2.body.id, cuidador);
 
-        expect(primeiraAceitacao.status).toBe(200);
-
-    // Segunda solicitação no mesmo dia e horário
-        const solicitacao2 = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Limpeza da caixa",
-                observacoes: "Segunda visita",
-                valor: 50,
-                gatoId: gato.id
-            });
-
-        expect(solicitacao2.status).toBe(201);
-
-    // Mesmo cuidador tenta aceitar
-        const segundaAceitacao = await request(app)
-            .patch(`/solicitacoes/${solicitacao2.body.id}/aceitar`)
-            .send({
-                cuidadorId: cuidador.id
-            });
-
-        expect(segundaAceitacao.status).toBe(409);
-
-        expect(segundaAceitacao.body.erro)
+        expect(segunda.status).toBe(409);
+        expect(segunda.body.erro)
             .toBe("Cuidador já possui uma solicitação nesse dia e horário.");
     });
 
 
     test("deve permitir que um cuidador aceite solicitações em horários diferentes", async () => {
-
-        const { gato } = await criarClienteEGato();
+        const { cliente, gato } = await criarClienteEGato();
         const cuidador = await criarCuidador();
 
-    // Primeira solicitação às 14:00
-        const solicitacao1 = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Alimentação",
-                observacoes: "Primeira visita",
-                valor: 50,
-                gatoId: gato.id
-            });
+        const solicitacao1 = await criarSolicitacao(cliente, gato);
+        const primeira = await aceitar(solicitacao1.body.id, cuidador);
+        expect(primeira.status).toBe(200);
 
-        expect(solicitacao1.status).toBe(201);
+        const solicitacao2 = await criarSolicitacao(cliente, gato, {
+            horario: "16:00",
+            servicos: "Limpeza da caixa"
+        });
 
-        const primeiraAceitacao = await request(app)
-            .patch(`/solicitacoes/${solicitacao1.body.id}/aceitar`)
-            .send({
-                cuidadorId: cuidador.id
-            });
+        const segunda = await aceitar(solicitacao2.body.id, cuidador);
 
-        expect(primeiraAceitacao.status).toBe(200);
-
-    // Segunda solicitação às 16:00
-        const solicitacao2 = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "16:00",
-                servicos: "Limpeza da caixa",
-                observacoes: "Segunda visita",
-                valor: 50,
-                gatoId: gato.id
-            });
-
-        expect(solicitacao2.status).toBe(201);
-
-        const segundaAceitacao = await request(app)
-            .patch(`/solicitacoes/${solicitacao2.body.id}/aceitar`)
-            .send({
-                cuidadorId: cuidador.id
-            });
-
-        expect(segundaAceitacao.status).toBe(200);
-        expect(segundaAceitacao.body.status).toBe("ACEITA");
-        expect(segundaAceitacao.body.cuidadorId).toBe(cuidador.id);
+        expect(segunda.status).toBe(200);
+        expect(segunda.body.status).toBe("ACEITA");
+        expect(segunda.body.cuidadorId).toBe(cuidador.id);
     });
 
+
     test("não deve permitir alterar uma solicitação cancelada", async () => {
+        const { cliente, gato } = await criarClienteEGato();
 
-        const { gato } = await criarClienteEGato();
-
-        const solicitacao = await request(app)
-            .post("/solicitacoes")
-            .send({
-                dataVisita: "2026-10-10",
-                horario: "14:00",
-                servicos: "Alimentação",
-                observacoes: "Visita normal",
-                valor: 50,
-                gatoId: gato.id
-            });
-
-        await request(app)
-            .patch(`/solicitacoes/${solicitacao.body.id}/cancelar`);
+        const solicitacao = await criarSolicitacao(cliente, gato);
+        await cancelar(solicitacao.body.id, cliente);
 
         const resposta = await request(app)
             .put(`/solicitacoes/${solicitacao.body.id}`)
-            .send({
-                valor: 80
-            });
+            .set("Authorization", authHeader(cliente.id, "cliente"))
+            .send({ valor: 80 });
 
         expect(resposta.status).toBe(409);
         expect(resposta.body.erro)
-            .toBe("Uma solicitação concluída ou cancelada não pode ser alterada.");
+            .toBe("Somente solicitações pendentes podem ser alteradas.");
     });
+
 });
