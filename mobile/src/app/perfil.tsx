@@ -65,7 +65,9 @@ export default function PerfilScreen() {
   async function handleExcluir() {
     const ok = await confirmar(
       'Excluir conta',
-      'Essa ação não pode ser desfeita. Deseja mesmo excluir sua conta?',
+      usuario?.tipo === 'cuidador'
+        ? 'Essa ação não pode ser desfeita. As visitas que você aceitou e ainda não concluiu voltam a ficar disponíveis para outros cuidadores. Deseja mesmo excluir sua conta?'
+        : 'Essa ação não pode ser desfeita. Seus gatinhos e todas as suas solicitações de visita serão apagados, inclusive as já aceitas por um cuidador. Deseja mesmo excluir sua conta?',
       'Excluir'
     );
 
