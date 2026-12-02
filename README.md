@@ -164,7 +164,7 @@ Regras de negócio e segurança:
 * Excluir um cuidador devolve as visitas aceitas por ele para `PENDENTE`; excluir um tutor apaga os gatos e as visitas dele.
 * Erros são tratados num middleware central (`src/middlewares/tratarErros.js`).
 
-Testes: `npm test` roda os testes automatizados (Jest + Supertest) da API. A coleção do Insomnia em `docs/insomnia_testes_catsitter.json` ainda não usa token e precisa ser atualizada.
+Testes: `npm test` roda os 42 testes automatizados (Jest + Supertest) da API. Para testar na mão, `docs/requisicoes.http` tem as requisições com login e token (VS Code "REST Client" ou IntelliJ). A coleção `docs/insomnia_testes_catsitter.json` é da Etapa 1, não usa token e está desatualizada.
 
 ### Aplicação mobile
 
@@ -213,7 +213,7 @@ npx expo start
 | ---------- | --------------------------- |
 | Maria Eduarda Freitas | API base: [modelos](https://github.com/eduarda-freitass/CatSitter/commit/4ee5605), [controllers](https://github.com/eduarda-freitass/CatSitter/commit/5c98898), [rotas](https://github.com/eduarda-freitass/CatSitter/commit/590e4a2), [servidor](https://github.com/eduarda-freitass/CatSitter/commit/24cd08a), [documentação](https://github.com/eduarda-freitass/CatSitter/commit/7b28230), [testes automatizados](https://github.com/eduarda-freitass/CatSitter/commit/19af972). Etapa 2: [login com JWT e proteção das rotas](https://github.com/eduarda-freitass/CatSitter/commit/14589b4), [estrutura do app Expo, login, cadastro e perfil](https://github.com/eduarda-freitass/CatSitter/commit/fcc8668) |
 | Maria Clara Marques | [Códigos de erro](https://github.com/eduarda-freitass/CatSitter/commit/2d9e9e3), [cancelamento de solicitações](https://github.com/eduarda-freitass/CatSitter/commit/71f1aac), [conflito de horário do cuidador](https://github.com/eduarda-freitass/CatSitter/commit/5f478b9), endpoints de cuidador e documentação das regras (commits `e32eec9`, `b8530a8`, `2cc331f`, `79d8017`) |
-| Guilherme Cardoso | [Criptografia de senha](https://github.com/eduarda-freitass/CatSitter/commit/3272f72), [testes adicionais](https://github.com/eduarda-freitass/CatSitter/commit/4d4d51b). Etapa 2: revisão da API (conflito de horário, `JWT_SECRET`, perfis privados), dados do tutor para o cuidador, validação de data/horário, `npm run seed`, limpeza do template Expo e correções do app (`2ab9b39`, `b1fa632`, `f61dc37`, `19942ba`, `6392900`) |
+| Guilherme Cardoso | [Criptografia de senha](https://github.com/eduarda-freitass/CatSitter/commit/3272f72), [testes adicionais](https://github.com/eduarda-freitass/CatSitter/commit/4d4d51b). Etapa 2: revisão da API (conflito de horário, `JWT_SECRET`, perfis privados: `2ab9b39`, `b1fa632`), dados do tutor para o cuidador, validação de data/horário e `npm run seed` (`f61dc37`), limpeza do template Expo e correções do app (`19942ba`, `6392900`), editar/excluir solicitação (`90c274b`), cancelar visita pelo cuidador (`043a2ae`), tela de detalhes (`fd46411`), validação compartilhada (`32e8cf4`), aviso ao excluir conta (`b237cce`), versões do Expo SDK (`eff80ea`), roteiro da demonstração e README |
 
 Histórico completo: `git log --format='%h %an %s'`.
 
@@ -225,3 +225,4 @@ Histórico completo: `git log --format='%h %an %s'`.
 * `docs/fluxo.md`: fluxo do sistema.
 * `docs/endpoints.md`: lista de endpoints.
 * `docs/roteiro-demo.md`: roteiro da apresentação (15 min) e checklist antes de demonstrar.
+* `docs/requisicoes.http`: requisições da API para testar à mão.
