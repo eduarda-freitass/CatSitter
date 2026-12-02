@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Eye, EyeOff } from 'lucide-react-native';
+import { emailValido } from '@/utils/validacao';
 import { fazerLogin } from '@/services/authService';
 
 export default function LoginScreen() {
@@ -36,6 +37,11 @@ export default function LoginScreen() {
   async function handleLogin() {
     if (!email.trim() || !senha.trim()) {
       mostrarMensagem('Atenção', 'Preencha seu e-mail e sua senha.');
+      return;
+    }
+
+    if (!emailValido(email)) {
+      mostrarMensagem('Atenção', 'Digite um e-mail válido.');
       return;
     }
 

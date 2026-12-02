@@ -14,6 +14,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Eye, EyeOff } from 'lucide-react-native';
 import { apiRequest } from '@/services/api';
+import { SENHA_MINIMA, emailValido, telefoneValido } from '@/utils/validacao';
 
 export default function CadastroScreen() {
   const router = useRouter();
@@ -69,6 +70,21 @@ export default function CadastroScreen() {
   async function handleCadastro() {
     if (!nome.trim() || !email.trim() || !senha.trim() || !telefone.trim()) {
       mostrarMensagem('Atenção', 'Preencha nome, e-mail, senha e telefone.');
+      return;
+    }
+
+    if (!emailValido(email)) {
+      mostrarMensagem('Atenção', 'Digite um e-mail válido.');
+      return;
+    }
+
+    if (senha.length < SENHA_MINIMA) {
+      mostrarMensagem('Atenção', `A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`);
+      return;
+    }
+
+    if (!telefoneValido(telefone)) {
+      mostrarMensagem('Atenção', 'Digite um telefone válido com DDD.');
       return;
     }
 

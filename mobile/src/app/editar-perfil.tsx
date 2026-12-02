@@ -16,8 +16,7 @@ import {
   SESSAO_EXPIRADA,
 } from '@/services/perfilService';
 import { avisar } from '@/utils/dialogo';
-
-const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { emailValido, telefoneValido } from '@/utils/validacao';
 
 export default function EditarPerfilScreen() {
   const router = useRouter();
@@ -74,12 +73,12 @@ export default function EditarPerfilScreen() {
       return;
     }
 
-    if (!REGEX_EMAIL.test(email.trim())) {
+    if (!emailValido(email)) {
       avisar('Atenção', 'Digite um e-mail válido.');
       return;
     }
 
-    if (telefone.replace(/\D/g, '').length < 8) {
+    if (!telefoneValido(telefone)) {
       avisar('Atenção', 'Digite um telefone válido.');
       return;
     }
