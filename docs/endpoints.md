@@ -2,8 +2,11 @@
 
 Base URL: `http://localhost:3000`
 
+Todas as rotas exigem `Authorization: Bearer <token>`, exceto `POST /auth/login`, `POST /clientes` e `POST /cuidadores`.
+
 | Método | Rota                         | Função                          |
 | ------ | ---------------------------- | ------------------------------- |
+| POST   | `/auth/login`                | Login (`tipo`: `cliente` ou `cuidador`) |
 | GET    | `/clientes/:id`              | Buscar cliente por ID           |
 | POST   | `/clientes`                  | Cadastrar cliente               |
 | PUT    | `/clientes/:id`              | Atualizar cliente               |
@@ -39,6 +42,8 @@ Base URL: `http://localhost:3000`
 201 = criado  
 204 = excluído  
 400 = dados inválidos  
+401 = sem token, token inválido ou credenciais incorretas  
+403 = sem permissão  
 404 = não encontrado  
 409 = conflito  
 500 = erro interno
