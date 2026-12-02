@@ -1,5 +1,5 @@
 
-const { Solicitacao, Gato, Cuidador } = require("../models");
+const { Solicitacao, Gato, Cuidador, Cliente } = require("../models");
 const { Op } = require("sequelize");
 const filtrarCampos = require("../utils/filtrarCampos");
 
@@ -11,13 +11,59 @@ const CAMPOS_EDITAVEIS = [
     "valor"
 ];
 
+const REGEX_DATA = /^\d{4}-\d{2}-\d{2}$/;
+const REGEX_HORARIO = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// Só valida os campos informados; devolve a mensagem de erro ou null.
+const validarDataEHorario = ({ dataVisita, horario }) => {
+    if (
+        dataVisita !== undefined &&
+        (!REGEX_DATA.test(dataVisita) || Number.isNaN(Date.parse(dataVisita)))
+    ) {
+        return "A data deve estar no formato AAAA-MM-DD.";
+    }
+
+    if (horario !== undefined && !REGEX_HORARIO.test(horario)) {
+        return "O horário deve estar no formato HH:MM.";
+    }
+
+    return null;
+};
+
+// Dados do cuidador que o tutor pode ver (sem e-mail).
+const ATRIBUTOS_CUIDADOR = ["id", "nome", "telefone", "valorVisita", "experiencia"];
+
 const buscarSolicitacao = async (id) => {
     return await Solicitacao.findByPk(id, {
         include: [
-            { model: Gato },
-            { model: Cuidador }
+            {
+                model: Gato,
+                include: [
+                    {
+                        model: Cliente,
+                        attributes: ["id", "nome", "telefone"]
+                    }
+                ]
+            },
+            { model: Cuidador, attributes: ATRIBUTOS_CUIDADOR }
         ]
     });
+};
+
+// O telefone do tutor só aparece para o cuidador que aceitou a visita.
+const ocultarTelefoneDoTutor = (solicitacao, usuario) => {
+    const dados = solicitacao.toJSON();
+    const tutor = dados.Gato && dados.Gato.Cliente;
+
+    if (
+        tutor &&
+        usuario.tipo === "cuidador" &&
+        dados.cuidadorId !== usuario.id
+    ) {
+        delete tutor.telefone;
+    }
+
+    return dados;
 };
 
 const tutorDono = (solicitacao, usuarioId) => {
@@ -40,7 +86,14 @@ const listar = async (req, res) => {
                 ]
             },
             order: [["createdAt", "DESC"]],
-            include: [{ model: Gato }]
+            include: [
+                {
+                    model: Gato,
+                    include: [
+                        { model: Cliente, attributes: ["id", "nome"] }
+                    ]
+                }
+            ]
         });
 
     } else if (req.usuario.tipo === "cliente") {
@@ -51,7 +104,7 @@ const listar = async (req, res) => {
                     model: Gato,
                     where: { clienteId: req.usuario.id }
                 },
-                { model: Cuidador }
+                { model: Cuidador, attributes: ATRIBUTOS_CUIDADOR }
             ]
         });
 
@@ -91,7 +144,7 @@ const buscarPorId = async (req, res) => {
         });
     }
 
-    res.status(200).json(solicitacao);
+    res.status(200).json(ocultarTelefoneDoTutor(solicitacao, req.usuario));
 };
 
 // Tutor publica uma solicitação no feed
@@ -130,6 +183,12 @@ const criar = async (req, res) => {
         return res.status(400).json({
             erro: "O valor deve ser maior que zero."
         });
+    }
+
+    const erroDataHora = validarDataEHorario({ dataVisita, horario });
+
+    if (erroDataHora) {
+        return res.status(400).json({ erro: erroDataHora });
     }
 
     const gato = await Gato.findByPk(gatoId);
@@ -203,6 +262,12 @@ const atualizar = async (req, res) => {
         return res.status(400).json({
             erro: "O valor deve ser maior que zero."
         });
+    }
+
+    const erroDataHora = validarDataEHorario(campos);
+
+    if (erroDataHora) {
+        return res.status(400).json({ erro: erroDataHora });
     }
 
     await solicitacao.update(campos);
@@ -313,7 +378,9 @@ const aceitar = async (req, res) => {
 
     const solicitacaoAtualizada = await buscarSolicitacao(req.params.id);
 
-    res.status(200).json(solicitacaoAtualizada);
+    res.status(200).json(
+        ocultarTelefoneDoTutor(solicitacaoAtualizada, req.usuario)
+    );
 };
 
 // Cuidador conclui um atendimento aceito
