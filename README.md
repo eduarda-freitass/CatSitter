@@ -19,8 +19,8 @@ Caso de uso: Maria tem dois gatos, a Mel e o Thor, e viaja na sexta. No app ela 
 
 Funcionalidades:
 
-* **Tutor:** cadastro e login, cadastro/edição/exclusão de gatos, agendamento e cancelamento de visitas, resumo das visitas e histórico.
-* **Cuidador:** cadastro e login, lista de solicitações disponíveis, aceitar visita (com bloqueio de conflito de horário), concluir visita e histórico de animais atendidos.
+* **Tutor:** cadastro e login, cadastro/edição/exclusão de gatos, agendamento, edição, exclusão e cancelamento de visitas, detalhes da visita (com o cuidador que aceitou), resumo das visitas e histórico.
+* **Cuidador:** cadastro e login, lista de solicitações disponíveis (com o nome do tutor), aceitar visita (com bloqueio de conflito de horário), concluir ou cancelar visita, detalhes da visita (telefone do tutor depois de aceitar) e histórico de animais atendidos.
 * **Ambos:** perfil com edição e exclusão de conta, sessão que continua após reiniciar o app.
 
 ### API REST
@@ -168,15 +168,16 @@ Testes: `npm test` roda os testes automatizados (Jest + Supertest) da API. A col
 
 ### Aplicação mobile
 
-Protótipo: PREENCHER (link do Figma; o arquivo estava indisponível quando este README foi escrito).
+Protótipo: [Figma do CatSitter](https://www.figma.com/design/okuK2EpVV4ukLmNqmlQvFZ/Untitled?node-id=0-1&t=JP9x2mduW1BsoOli-1)
 
 **Tecnologias:** React Native com Expo (Expo Router), TypeScript, `expo-secure-store` para a sessão.
 
 **Telas implementadas:**
 
 * Splash (decide o destino pela sessão salva), Login e Cadastro (tutor ou cuidador).
-* Tutor: Início (resumo e próximas visitas), Gatos (listar, cadastrar, editar, excluir), Visitas (agendar e cancelar), Perfil (editar, histórico, sair, excluir conta).
-* Cuidador: Explorar (solicitações pendentes e aceitar), Visitas (concluir), Histórico de animais atendidos, Perfil.
+* Tutor: Início (resumo e próximas visitas), Gatos (listar, cadastrar, editar, excluir), Visitas (agendar, editar, excluir e cancelar), Perfil (editar, histórico, sair, excluir conta).
+* Cuidador: Explorar (solicitações pendentes e aceitar), Visitas (concluir e cancelar), Histórico de animais atendidos, Perfil.
+* Compartilhada: Detalhes da visita (`/visita/[id]`), aberta pelo link "Ver detalhes" dos cartões.
 
 Organização do código em `mobile/src`: `app/` (telas e rotas), `services/` (chamadas à API: `api.ts`, `authService`, `gatoService`, `solicitacaoService`, `perfilService`), `utils/` e `hooks/`.
 
@@ -223,3 +224,4 @@ Histórico completo: `git log --format='%h %an %s'`.
 * `docs/proposta.md`: proposta e público-alvo da Etapa 1.
 * `docs/fluxo.md`: fluxo do sistema.
 * `docs/endpoints.md`: lista de endpoints.
+* `docs/roteiro-demo.md`: roteiro da apresentação (15 min) e checklist antes de demonstrar.
