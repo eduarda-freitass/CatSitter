@@ -7,7 +7,7 @@ Equipe: CatSitter 5
 
 | Nome completo | Matrícula | Turma | Turno | GitHub |
 | ------------- | --------- | ----- | ----- | ------ |
-| Maria Eduarda Freitas | PREENCHER | mobile-tarde-quint e sext | Tarde | [@eduarda-freitass](https://github.com/eduarda-freitass) |
+| Maria Eduarda Freitas | 570351 | mobile-tarde-quint e sext | Tarde | [@eduarda-freitass](https://github.com/eduarda-freitass) |
 | Maria Clara Marques | PREENCHER | mobile-tarde-quint e sext | Tarde | [@mclarazmarques](https://github.com/mclarazmarques) |
 | Guilherme Cardoso | 565951 | mobile-tarde-quint e sext | Tarde | [@guilherme-luna](https://github.com/guilherme-luna) |
 
