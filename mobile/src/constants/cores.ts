@@ -1,14 +1,14 @@
 export const Cores = {
   roxo: '#6B3AC4',
   roxoClaro: '#EDE5FA',
-  rosa: '#F26FA3',
+  rosa: '#B8336A',
   rosaClaro: '#FDE8F1',
   fundo: '#F7F3FF',
   branco: '#FFFFFF',
   texto: '#33264A',
-  cinza: '#8B819B',
+  cinza: '#6B6280',
   borda: '#EEE7F7',
-  erro: '#D94B65',
+  erro: '#B42F4A',
 };
 
 export const STATUS: Record<string, { texto: string; fundo: string; cor: string }> = {

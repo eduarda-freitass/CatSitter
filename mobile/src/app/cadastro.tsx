@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Logo } from '@/components/Logo';
 import { Eye, EyeOff } from 'lucide-react-native';
 import { apiRequest } from '@/services/api';
 import { SENHA_MINIMA, emailValido, telefoneValido } from '@/utils/validacao';
@@ -179,12 +180,7 @@ export default function CadastroScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.logoContainer}>
-        <View style={styles.logoCircle}>
-          <Text style={styles.logoIcon}>🐱</Text>
-        </View>
-        <Text style={styles.logoText}>
-          Cat<Text style={styles.logoPink}>Sitter</Text>
-        </Text>
+        <Logo />
       </View>
 
       <Text style={styles.title}>Crie sua conta</Text>
@@ -316,26 +312,6 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: 'center',
     marginBottom: 24,
-  },
-  logoCircle: {
-    width: 55,
-    height: 55,
-    borderRadius: 28,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 3,
-  },
-  logoIcon: {
-    fontSize: 27,
-  },
-  logoText: {
-    fontSize: 19,
-    color: '#310B52',
-    marginTop: 5,
-  },
-  logoPink: {
-    color: '#EC75AC',
   },
   title: {
     fontSize: 25,

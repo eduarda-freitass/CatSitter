@@ -100,7 +100,7 @@ export function Campo({ rotulo, style, ...props }: TextInputProps & { rotulo: st
     <View style={{ marginBottom: 14 }}>
       <Text style={s.rotulo}>{rotulo}</Text>
       <TextInput
-        placeholderTextColor="#A99BBE"
+        placeholderTextColor="#776C8F"
         style={[s.campo, props.multiline && { minHeight: 90, textAlignVertical: 'top' }, style]}
         {...props}
       />

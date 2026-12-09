@@ -11,7 +11,7 @@ export default function CuidadorLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: '#6B3AC4',
-        tabBarInactiveTintColor: '#A99BBE',
+        tabBarInactiveTintColor: '#776C8F',
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: '#EEE7F7',
@@ -32,7 +32,7 @@ export default function CuidadorLayout() {
         options={{
           title: 'Explorar',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="compass-outline" size={size} color={String(color)} />
+            <Ionicons name="paw-outline" size={size} color={String(color)} />
           ),
         }}
       />
