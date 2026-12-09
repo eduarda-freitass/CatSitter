@@ -1,59 +1,61 @@
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Avatar, Botao, Cabecalho, Selo } from '@/components/ui';
+import { Cores } from '@/constants/cores';
 import { obterSessao } from '@/services/authService';
 import { mensagemDeErro } from '@/services/perfilService';
-import { buscarSolicitacao, Solicitacao } from '@/services/solicitacaoService';
-import { formatarData } from '@/utils/data';
-
-const STATUS: Record<string, string> = {
-  PENDENTE: 'Pendente',
-  ACEITA: 'Aceita',
-  CONCLUIDA: 'Concluída',
-  CANCELADA: 'Cancelada',
-};
+import {
+  Solicitacao,
+  aceitarSolicitacao,
+  buscarSolicitacao,
+  cancelarSolicitacao,
+  concluirSolicitacao,
+  excluirSolicitacao,
+} from '@/services/solicitacaoService';
+import { dataCurta, dinheiro, formatarData } from '@/utils/data';
+import { avisar, confirmar } from '@/utils/dialogo';
 
 function Linha({ rotulo, valor }: { rotulo: string; valor?: string | number | null }) {
-  if (valor === undefined || valor === null || valor === '') {
-    return null;
-  }
-
+  if (valor === undefined || valor === null || valor === '') return null;
   return (
-    <View style={styles.linha}>
-      <Text style={styles.rotulo}>{rotulo}</Text>
-      <Text style={styles.valor}>{valor}</Text>
+    <View style={s.linha}>
+      <Text style={s.rotulo}>{rotulo}</Text>
+      <Text style={s.valor}>{valor}</Text>
     </View>
   );
+}
+
+// Só mostra mudanças de estado que o backend realmente guarda (sem datas inventadas).
+function etapasDa(v: Solicitacao) {
+  if (v.status === 'CANCELADA') {
+    return [
+      { rotulo: 'Solicitação enviada', feito: true },
+      { rotulo: 'Visita cancelada', feito: true },
+    ];
+  }
+  return [
+    { rotulo: 'Solicitação enviada', feito: true },
+    { rotulo: 'Aceita por um cuidador', feito: v.status === 'ACEITA' || v.status === 'CONCLUIDA' },
+    { rotulo: 'Visita concluída', feito: v.status === 'CONCLUIDA' },
+  ];
 }
 
 export default function DetalheVisitaScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-
   const [visita, setVisita] = useState<Solicitacao | null>(null);
   const [tipo, setTipo] = useState<'cliente' | 'cuidador' | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [agindo, setAgindo] = useState(false);
   const [erro, setErro] = useState('');
 
   const carregar = useCallback(async () => {
     try {
-      setCarregando(true);
-      setErro('');
-
-      const [sessao, dados] = await Promise.all([
-        obterSessao(),
-        buscarSolicitacao(Number(id)),
-      ]);
-
+      const [sessao, dados] = await Promise.all([obterSessao(), buscarSolicitacao(Number(id))]);
       setTipo(sessao?.usuario.tipo ?? null);
       setVisita(dados);
+      setErro('');
     } catch (e) {
       setErro(mensagemDeErro(e));
     } finally {
@@ -67,150 +69,245 @@ export default function DetalheVisitaScreen() {
     }, [carregar])
   );
 
-  const voltar = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // Pede confirmação, chama a API e recarrega. Erros (como o 409 de conflito
+  // de horário) aparecem em um aviso e o status local não muda.
+  async function executar(
+    titulo: string,
+    pergunta: string,
+    botao: string,
+    acao: () => Promise<unknown>,
+    sucesso: string,
+    sair = false
+  ) {
+    if (!(await confirmar(titulo, pergunta, botao))) return;
+    try {
+      setAgindo(true);
+      await acao();
+      avisar('Pronto', sucesso);
+      if (sair) {
+        router.back();
+      } else {
+        await carregar();
+      }
+    } catch (e) {
+      avisar('Não foi possível concluir', mensagemDeErro(e));
+    } finally {
+      setAgindo(false);
+    }
+  }
 
   if (carregando) {
     return (
-      <View style={styles.centro}>
-        <ActivityIndicator size="large" color="#673AB7" />
+      <View style={s.centro}>
+        <ActivityIndicator size="large" color={Cores.roxo} />
       </View>
     );
   }
-
   if (erro || !visita) {
     return (
-      <View style={styles.centro}>
-        <Text style={styles.erro}>{erro || 'Visita não encontrada.'}</Text>
-        <TouchableOpacity style={styles.botao} onPress={carregar}>
-          <Text style={styles.botaoTexto}>Tentar novamente</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={voltar}>
-          <Text style={styles.voltar}>‹ Voltar</Text>
-        </TouchableOpacity>
+      <View style={s.centro}>
+        <Text style={s.erro}>{erro || 'Visita não encontrada.'}</Text>
+        <Botao texto="Tentar novamente" onPress={carregar} />
+        <Botao texto="Voltar" tipo="suave" onPress={() => router.back()} />
       </View>
     );
   }
 
   const gato = visita.Gato;
   const tutor = gato?.Cliente;
+  const cuidador = visita.Cuidador;
+  const ehCuidador = tipo === 'cuidador';
+  const titulo = ehCuidador
+    ? visita.status === 'PENDENTE'
+      ? `Solicitação de ${tutor?.nome?.split(' ')[0] ?? 'tutor'}`
+      : 'Detalhes da visita'
+    : 'Detalhes da visita';
+  const subtitulo = ehCuidador && visita.status === 'PENDENTE'
+    ? 'Veja tudo antes de aceitar.'
+    : `Solicitação #${visita.id}`;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.conteudo}>
-      <TouchableOpacity onPress={voltar}>
-        <Text style={styles.voltar}>‹ Voltar</Text>
-      </TouchableOpacity>
-
-      <View style={styles.cabecalho}>
-        <Text style={styles.titulo}>Visita #{visita.id}</Text>
-        <Text style={[styles.status, visita.status === 'CANCELADA' && styles.statusCancelada]}>
-          {STATUS[visita.status] ?? visita.status}
-        </Text>
-      </View>
-
-      <View style={styles.cartao}>
-        <Text style={styles.secao}>Visita</Text>
-        <Linha rotulo="Data" valor={formatarData(visita.dataVisita)} />
-        <Linha rotulo="Horário" valor={visita.horario} />
-        <Linha rotulo="Serviços" valor={visita.servicos} />
-        <Linha
-          rotulo="Valor"
-          valor={`R$ ${Number(visita.valor).toFixed(2).replace('.', ',')}`}
-        />
-        <Linha rotulo="Observações" valor={visita.observacoes} />
-      </View>
-
-      <View style={styles.cartao}>
-        <Text style={styles.secao}>Gatinho</Text>
-        <Linha rotulo="Nome" valor={gato?.nome} />
-        <Linha rotulo="Raça" valor={gato?.raca} />
-        <Linha
-          rotulo="Idade"
-          valor={gato ? `${gato.idade} ${gato.idade === 1 ? 'ano' : 'anos'}` : null}
-        />
-        <Linha rotulo="Peso" valor={gato?.peso != null ? `${gato.peso} kg` : null} />
-        <Linha rotulo="Cuidados" valor={gato?.observacoes} />
-      </View>
-
-      {tipo === 'cuidador' && tutor ? (
-        <View style={styles.cartao}>
-          <Text style={styles.secao}>Tutor</Text>
-          <Linha rotulo="Nome" valor={tutor.nome} />
-          {tutor.telefone ? (
-            <Linha rotulo="Telefone" valor={tutor.telefone} />
-          ) : (
-            <Text style={styles.aviso}>
-              O telefone do tutor aparece depois que você aceitar a visita.
-            </Text>
-          )}
+    <ScrollView style={s.tela} contentContainerStyle={s.conteudo}>
+      <Cabecalho voltar titulo={titulo} subtitulo={subtitulo} />
+      <View style={s.corpo}>
+        {/* Resumo */}
+        <View style={s.cartao}>
+          <View style={s.topo}>
+            <Avatar tamanho={56} />
+            <View style={{ flex: 1 }}>
+              <View style={s.linhaNome}>
+                <Text style={s.nome}>{gato?.nome ?? 'Gato'}</Text>
+                <Selo status={visita.status} />
+              </View>
+              {tutor ? <Text style={s.cinza}>{tutor.nome}</Text> : null}
+              <Text style={s.destaque}>
+                {dataCurta(visita.dataVisita)} • {visita.horario}
+              </Text>
+            </View>
+          </View>
         </View>
-      ) : null}
 
-      {tipo === 'cliente' ? (
-        <View style={styles.cartao}>
-          <Text style={styles.secao}>Cuidador</Text>
-          {visita.Cuidador ? (
+        {/* Gato */}
+        <View style={s.cartao}>
+          <Text style={s.secao}>Sobre {gato?.nome ?? 'o gato'}</Text>
+          <Linha rotulo="Raça" valor={gato?.raca} />
+          <Linha rotulo="Idade" valor={gato ? `${gato.idade} ${gato.idade === 1 ? 'ano' : 'anos'}` : null} />
+          <Linha rotulo="Peso" valor={gato?.peso != null ? `${gato.peso} kg` : null} />
+          <Linha rotulo="Cuidados" valor={gato?.observacoes} />
+        </View>
+
+        {/* Visita */}
+        <View style={s.cartao}>
+          <Text style={s.secao}>Visita</Text>
+          <Linha rotulo="Data" valor={formatarData(visita.dataVisita)} />
+          <Linha rotulo="Horário" valor={visita.horario} />
+          <Linha rotulo="Serviços" valor={visita.servicos} />
+          <Linha rotulo="Valor" valor={dinheiro(visita.valor)} />
+          <Linha rotulo="Observações" valor={visita.observacoes} />
+        </View>
+
+        {/* Pessoa da outra ponta */}
+        <View style={[s.cartao, s.cartaoRosa]}>
+          {ehCuidador ? (
             <>
-              <Linha rotulo="Nome" valor={visita.Cuidador.nome} />
-              <Linha rotulo="Telefone" valor={visita.Cuidador.telefone} />
-              <Linha rotulo="Experiência" valor={visita.Cuidador.experiencia} />
+              <Text style={s.secao}>Tutor</Text>
+              <Linha rotulo="Nome" valor={tutor?.nome} />
+              {tutor?.telefone ? (
+                <Linha rotulo="Telefone" valor={tutor.telefone} />
+              ) : (
+                <Text style={s.cinza}>O telefone aparece depois que você aceitar a visita.</Text>
+              )}
             </>
           ) : (
-            <Text style={styles.aviso}>Nenhum cuidador aceitou esta visita ainda.</Text>
+            <>
+              <Text style={s.secao}>Cuidador</Text>
+              {cuidador ? (
+                <>
+                  <Linha rotulo="Nome" valor={cuidador.nome} />
+                  <Linha rotulo="Telefone" valor={cuidador.telefone} />
+                  <Linha rotulo="Experiência" valor={cuidador.experiencia} />
+                </>
+              ) : (
+                <Text style={s.cinza}>Nenhum cuidador aceitou esta visita ainda.</Text>
+              )}
+            </>
           )}
         </View>
-      ) : null}
+
+        {/* Linha do tempo (só o tutor) */}
+        {!ehCuidador ? (
+          <View style={s.cartao}>
+            <Text style={s.secao}>Acompanhamento</Text>
+            {etapasDa(visita).map((e) => (
+              <View key={e.rotulo} style={s.etapa}>
+                <View style={[s.bolinha, e.feito && s.bolinhaFeita]} />
+                <Text style={[s.etapaTexto, !e.feito && { color: Cores.cinza }]}>{e.rotulo}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {/* Ações conforme perfil e status */}
+        {ehCuidador && visita.status === 'PENDENTE' ? (
+          <Botao
+            texto="Aceitar visita"
+            carregando={agindo}
+            onPress={() =>
+              executar('Aceitar visita', 'Deseja aceitar este atendimento?', 'Aceitar',
+                () => aceitarSolicitacao(visita.id), 'Visita aceita!')
+            }
+          />
+        ) : null}
+        {ehCuidador && visita.status === 'ACEITA' ? (
+          <>
+            <Botao
+              texto="Concluir visita"
+              carregando={agindo}
+              onPress={() =>
+                executar('Concluir visita', 'Marcar esta visita como concluída?', 'Concluir',
+                  () => concluirSolicitacao(visita.id), 'Visita concluída!')
+              }
+            />
+            <Botao
+              texto="Cancelar visita"
+              tipo="perigo"
+              desabilitado={agindo}
+              onPress={() =>
+                executar('Cancelar visita', 'A visita será cancelada para o tutor também.', 'Cancelar visita',
+                  () => cancelarSolicitacao(visita.id), 'Visita cancelada.')
+              }
+            />
+          </>
+        ) : null}
+        {!ehCuidador && visita.status === 'PENDENTE' ? (
+          <>
+            <Botao
+              texto="Editar solicitação"
+              tipo="suave"
+              onPress={() => router.push({ pathname: '/visita/agendar', params: { id: visita.id } } as any)}
+            />
+            <Botao
+              texto="Cancelar solicitação"
+              tipo="perigo"
+              desabilitado={agindo}
+              onPress={() =>
+                executar('Cancelar solicitação', 'Deseja realmente cancelar?', 'Cancelar solicitação',
+                  () => cancelarSolicitacao(visita.id), 'Solicitação cancelada.')
+              }
+            />
+            <Botao
+              texto="Excluir solicitação"
+              tipo="perigo"
+              desabilitado={agindo}
+              onPress={() =>
+                executar('Excluir solicitação', 'Deseja realmente excluir?', 'Excluir',
+                  () => excluirSolicitacao(visita.id), 'Solicitação excluída.', true)
+              }
+            />
+          </>
+        ) : null}
+        {!ehCuidador && visita.status === 'ACEITA' ? (
+          <Botao
+            texto="Cancelar visita"
+            tipo="perigo"
+            desabilitado={agindo}
+            onPress={() =>
+              executar('Cancelar visita', 'Deseja realmente cancelar esta visita?', 'Cancelar visita',
+                () => cancelarSolicitacao(visita.id), 'Visita cancelada.')
+            }
+          />
+        ) : null}
+      </View>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FCF9FF' },
-  conteudo: { padding: 20, paddingTop: 55, paddingBottom: 40 },
-  centro: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FCF9FF',
-    padding: 24,
-  },
-  voltar: { color: '#673AB7', fontWeight: 'bold', fontSize: 15, marginTop: 14 },
-  cabecalho: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginVertical: 16,
-  },
-  titulo: { fontSize: 25, fontWeight: 'bold', color: '#310B52' },
-  status: {
-    backgroundColor: '#EDE5FA',
-    color: '#673AB7',
-    fontWeight: 'bold',
-    fontSize: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 14,
-    overflow: 'hidden',
-  },
-  statusCancelada: { backgroundColor: '#FCE8F1', color: '#D64B8C' },
+const s = StyleSheet.create({
+  tela: { flex: 1, backgroundColor: Cores.fundo },
+  conteudo: { paddingBottom: 40 },
+  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Cores.fundo, padding: 24 },
+  corpo: { paddingHorizontal: 20 },
   cartao: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 14,
+    backgroundColor: Cores.branco,
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#EEE7F7',
+    borderColor: Cores.borda,
   },
-  secao: { fontSize: 16, fontWeight: 'bold', color: '#310B52', marginBottom: 10 },
+  cartaoRosa: { backgroundColor: Cores.rosaClaro, borderColor: Cores.rosaClaro },
+  topo: { flexDirection: 'row', gap: 12 },
+  linhaNome: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  nome: { fontSize: 18, fontWeight: '700', color: Cores.texto },
+  cinza: { fontSize: 13, color: Cores.cinza, marginTop: 2 },
+  destaque: { fontSize: 14, fontWeight: '700', color: Cores.roxo, marginTop: 4 },
+  secao: { fontSize: 15, fontWeight: '700', color: Cores.texto, marginBottom: 10 },
   linha: { marginBottom: 8 },
-  rotulo: { fontSize: 12, color: '#8D7A9E' },
-  valor: { fontSize: 15, color: '#33264A', marginTop: 2 },
-  aviso: { fontSize: 13, color: '#8D7A9E' },
-  erro: { color: '#D94B65', textAlign: 'center', marginBottom: 16, fontSize: 15 },
-  botao: {
-    backgroundColor: '#673AB7',
-    paddingHorizontal: 22,
-    paddingVertical: 12,
-    borderRadius: 22,
-  },
-  botaoTexto: { color: '#FFFFFF', fontWeight: 'bold' },
+  rotulo: { fontSize: 12, color: Cores.cinza },
+  valor: { fontSize: 15, color: Cores.texto, marginTop: 2 },
+  etapa: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  bolinha: { width: 12, height: 12, borderRadius: 6, backgroundColor: Cores.borda },
+  bolinhaFeita: { backgroundColor: Cores.roxo },
+  etapaTexto: { fontSize: 14, color: Cores.texto },
+  erro: { color: Cores.erro, textAlign: 'center', marginBottom: 16 },
 });

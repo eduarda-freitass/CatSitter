@@ -7,11 +7,12 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { obterSessao } from '@/services/authService';
 import { mensagemDeErro } from '@/services/perfilService';
-import { formatarData, hojeISO } from '@/utils/data';
-import { LinkDetalhes } from '@/components/LinkDetalhes';
+import { hojeISO } from '@/utils/data';
+import { CartaoVisita } from '@/components/ui';
+import { Ionicons } from '@expo/vector-icons';
 import {
   listarSolicitacoes,
   Solicitacao,
@@ -19,16 +20,17 @@ import {
 
 const CORES = {
   roxo: '#6B3AC4',
-  rosa: '#F26FA3',
+  rosa: '#B8336A',
   fundo: '#F7F3FF',
   branco: '#FFFFFF',
   texto: '#33264A',
-  cinza: '#8B819B',
+  cinza: '#6B6280',
   borda: '#EEE7F7',
   lavanda: '#EDE5FA',
 };
 
 export default function TutorHomeScreen() {
+  const router = useRouter();
   const [nome, setNome] = useState('Tutor');
   const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -73,69 +75,30 @@ export default function TutorHomeScreen() {
 
   const hoje = hojeISO();
 
-  const proximasVisitas = aceitas
+  const proximasVisitas = [...pendentes, ...aceitas]
     .filter((item) => item.dataVisita >= hoje)
     .sort((a, b) => a.dataVisita.localeCompare(b.dataVisita));
 
-  const visitasRecentes = [...concluidas].reverse().slice(0, 3);
+  const visitasRecentes = [...concluidas]
+    .sort((a, b) => b.dataVisita.localeCompare(a.dataVisita))
+    .slice(0, 3);
 
   function CartaoResumo({
     titulo,
     quantidade,
-    cor,
+    icone,
+    destaque,
   }: {
     titulo: string;
     quantidade: number;
-    cor: string;
+    icone: 'time-outline' | 'checkmark-circle-outline' | 'checkmark-done-circle-outline';
+    destaque?: boolean;
   }) {
     return (
-      <View style={styles.cartaoResumo}>
-        <Text style={[styles.quantidade, { color: cor }]}>
-          {quantidade}
-        </Text>
-        <Text style={styles.tituloResumo}>{titulo}</Text>
-      </View>
-    );
-  }
-
-  function CartaoVisita({ item }: { item: Solicitacao }) {
-    return (
-      <View style={styles.cartaoVisita}>
-        <View style={styles.linhaVisita}>
-          <Text style={styles.nomeVisita}>
-            {item.Gato?.nome ?? `Visita #${item.id}`}
-          </Text>
-
-          <View
-            style={[
-              styles.badge,
-              item.status === 'PENDENTE'
-                ? styles.badgePendente
-                : styles.badgeAceita,
-            ]}
-          >
-            <Text
-              style={[
-                styles.textoBadge,
-                item.status === 'PENDENTE'
-                  ? styles.textoPendente
-                  : styles.textoAceita,
-              ]}
-            >
-              {item.status === 'PENDENTE' ? 'Pendente' : item.status === 'ACEITA' ? 'Aceita' : 'Concluída'}
-            </Text>
-          </View>
-        </View>
-
-        <Text style={styles.detalheVisita}>
-          📅 {formatarData(item.dataVisita)}
-        </Text>
-
-        <Text style={styles.detalheVisita}>
-          🕒 {item.horario}
-        </Text>
-
-        <LinkDetalhes id={item.id} />
+      <View style={[styles.cartaoResumo, destaque && styles.cartaoDestaque]}>
+        <Ionicons name={icone} size={20} color={destaque ? CORES.branco : CORES.roxo} />
+        <Text style={[styles.quantidade, destaque && styles.textoDestaque]}>{quantidade}</Text>
+        <Text style={[styles.tituloResumo, destaque && styles.textoDestaque]}>{titulo}</Text>
       </View>
     );
   }
@@ -182,21 +145,9 @@ export default function TutorHomeScreen() {
         <ActivityIndicator color={CORES.roxo} />
       ) : (
         <View style={styles.resumo}>
-          <CartaoResumo
-            titulo="PENDENTES"
-            quantidade={pendentes.length}
-            cor={CORES.rosa}
-          />
-          <CartaoResumo
-            titulo="ACEITAS"
-            quantidade={aceitas.length}
-            cor={CORES.roxo}
-          />
-          <CartaoResumo
-            titulo="CONCLUÍDAS"
-            quantidade={concluidas.length}
-            cor={CORES.roxo}
-          />
+          <CartaoResumo titulo="PENDENTES" quantidade={pendentes.length} icone="time-outline" destaque />
+          <CartaoResumo titulo="ACEITAS" quantidade={aceitas.length} icone="checkmark-circle-outline" />
+          <CartaoResumo titulo="CONCLUÍDAS" quantidade={concluidas.length} icone="checkmark-done-circle-outline" />
         </View>
       )}
 
@@ -209,13 +160,18 @@ export default function TutorHomeScreen() {
           <ActivityIndicator color={CORES.roxo} />
         ) : proximasVisitas.length > 0 ? (
           proximasVisitas.map((item) => (
-            <CartaoVisita key={item.id} item={item} />
+            <CartaoVisita
+              key={item.id}
+              item={item}
+              linha2={item.Cuidador ? `Cuidador: ${item.Cuidador.nome}` : 'Aguardando cuidador'}
+              onPress={() => router.push(`/visita/${item.id}` as any)}
+            />
           ))
         ) : (
           <View style={styles.vazio}>
             <Text style={styles.vazioEmoji}>🐱</Text>
             <Text style={styles.vazioTexto}>
-              Você ainda não tem visitas aceitas.
+              Você não tem próximas visitas.
             </Text>
           </View>
         )}
@@ -228,7 +184,12 @@ export default function TutorHomeScreen() {
 
         {!carregando && visitasRecentes.length > 0 ? (
           visitasRecentes.map((item) => (
-            <CartaoVisita key={item.id} item={item} />
+            <CartaoVisita
+              key={item.id}
+              item={item}
+              linha2={item.Cuidador ? `Cuidador: ${item.Cuidador.nome}` : 'Aguardando cuidador'}
+              onPress={() => router.push(`/visita/${item.id}` as any)}
+            />
           ))
         ) : (
           !carregando && (
@@ -244,7 +205,7 @@ export default function TutorHomeScreen() {
 
 const styles = StyleSheet.create({
   erro: {
-    color: '#D94B65',
+    color: '#B42F4A',
     backgroundColor: '#FDECEF',
     padding: 12,
     borderRadius: 12,
@@ -326,6 +287,13 @@ const styles = StyleSheet.create({
   quantidade: {
     fontSize: 27,
     fontWeight: '800',
+    color: CORES.texto,
+  },
+  cartaoDestaque: {
+    backgroundColor: CORES.rosa,
+  },
+  textoDestaque: {
+    color: CORES.branco,
   },
   tituloResumo: {
     color: CORES.cinza,
@@ -335,50 +303,6 @@ const styles = StyleSheet.create({
   },
   secao: {
     marginTop: 30,
-  },
-  cartaoVisita: {
-    backgroundColor: CORES.branco,
-    borderRadius: 17,
-    padding: 17,
-    marginBottom: 12,
-    elevation: 2,
-  },
-  linhaVisita: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  nomeVisita: {
-    color: CORES.texto,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-  },
-  badgePendente: {
-    backgroundColor: '#FCE8F0',
-  },
-  badgeAceita: {
-    backgroundColor: CORES.lavanda,
-  },
-  textoBadge: {
-    fontSize: 9,
-    fontWeight: '800',
-  },
-  textoPendente: {
-    color: CORES.rosa,
-  },
-  textoAceita: {
-    color: CORES.roxo,
-  },
-  detalheVisita: {
-    color: CORES.cinza,
-    fontSize: 13,
-    marginTop: 5,
   },
   vazio: {
     backgroundColor: CORES.branco,

@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Colors } from '@/constants/theme';
+import { Logo } from '@/components/Logo';
 import { obterSessao } from '@/services/authService';
 
 export default function SplashScreen() {
@@ -32,7 +32,10 @@ export default function SplashScreen() {
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color={Colors.light.primary} />
+      <View style={styles.halo}>
+        <Logo claro />
+      </View>
+      <ActivityIndicator color="#FFFFFF" />
     </View>
   );
 }
@@ -40,7 +43,16 @@ export default function SplashScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F3FF',
+    backgroundColor: '#6C3BC8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 30,
+  },
+  halo: {
+    width: 270,
+    height: 270,
+    borderRadius: 135,
+    backgroundColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
   },

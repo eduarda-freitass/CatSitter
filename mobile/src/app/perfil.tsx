@@ -169,50 +169,14 @@ export default function PerfilScreen() {
       </TouchableOpacity>
 
       {ehTutor ? (
-        <>
-          <TouchableOpacity
-            style={styles.editButton}
-            onPress={() => router.push('/(tutor)/gatos')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.editButtonText}>Meus gatinhos</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.editButton}
-            onPress={() => router.push('/(tutor)/visitas')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.editButtonText}>Minhas solicitações</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.editButton}
-            onPress={() => router.push('/historico')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.editButtonText}>Histórico de animais</Text>
-          </TouchableOpacity>
-        </>
-      ) : (
-        <>
-          <TouchableOpacity
-            style={styles.editButton}
-            onPress={() => router.push('/(cuidador)/explorar')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.editButtonText}>Solicitações disponíveis</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.editButton}
-            onPress={() => router.push('/(cuidador)/visitas')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.editButtonText}>Meus atendimentos</Text>
-          </TouchableOpacity>
-        </>
-      )}
+        <TouchableOpacity
+          style={styles.editButton}
+          onPress={() => router.push('/historico')}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.editButtonText}>Histórico de animais</Text>
+        </TouchableOpacity>
+      ) : null}
 
       <TouchableOpacity
         style={styles.logoutButton}
