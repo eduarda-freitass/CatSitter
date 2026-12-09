@@ -9,7 +9,7 @@ export const Colors = {
     secondary: '#EC75AC',
     border: '#E8DDF2',
     white: '#FFFFFF',
-    error: '#D94B65',
+    error: '#B42F4A',
     success: '#3A986B',
   },
   dark: {

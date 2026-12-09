@@ -94,7 +94,7 @@ export default function AgendarVisitaScreen() {
       } else {
         await criarSolicitacao({ ...corpo, gatoId });
       }
-      router.replace('/(tutor)/visitas' as any);
+      router.back();
     } catch (e) {
       avisar('Erro', mensagemDeErro(e));
     } finally {
@@ -201,5 +201,5 @@ const s = StyleSheet.create({
     marginBottom: 14,
   },
   seletorTexto: { color: Cores.texto, fontSize: 15 },
-  seletorVazio: { color: '#A99BBE', fontSize: 15 },
+  seletorVazio: { color: '#776C8F', fontSize: 15 },
 });

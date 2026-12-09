@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Logo } from '@/components/Logo';
 import { Eye, EyeOff } from 'lucide-react-native';
 import { emailValido } from '@/utils/validacao';
 import { fazerLogin } from '@/services/authService';
@@ -75,13 +76,7 @@ export default function LoginScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.logoContainer}>
-        <View style={styles.logoCircle}>
-          <Text style={styles.logoIcon}>🐾</Text>
-        </View>
-
-        <Text style={styles.logoText}>
-          Cat<Text style={styles.logoPink}>Sitter</Text>
-        </Text>
+        <Logo />
       </View>
 
       <View style={styles.welcome}>
@@ -208,26 +203,6 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: 'center',
     marginBottom: 42,
-  },
-  logoCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 3,
-  },
-  logoIcon: {
-    fontSize: 30,
-  },
-  logoText: {
-    fontSize: 20,
-    color: '#310B52',
-    marginTop: 8,
-  },
-  logoPink: {
-    color: '#EC75AC',
   },
   welcome: {
     alignItems: 'center',

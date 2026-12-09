@@ -7,7 +7,7 @@ Equipe: CatSitter 5
 
 | Nome completo | Matrícula | Turma | Turno | GitHub |
 | ------------- | --------- | ----- | ----- | ------ |
-| Maria Eduarda Freitas | PREENCHER | mobile-tarde-quint e sext | Tarde | [@eduarda-freitass](https://github.com/eduarda-freitass) |
+| Maria Eduarda Freitas | 570351 | mobile-tarde-quint e sext | Tarde | [@eduarda-freitass](https://github.com/eduarda-freitass) |
 | Maria Clara Marques | PREENCHER | mobile-tarde-quint e sext | Tarde | [@mclarazmarques](https://github.com/mclarazmarques) |
 | Guilherme Cardoso | 565951 | mobile-tarde-quint e sext | Tarde | [@guilherme-luna](https://github.com/guilherme-luna) |
 
@@ -164,7 +164,9 @@ Regras de negócio e segurança:
 * Excluir um cuidador devolve as visitas aceitas por ele para `PENDENTE`; excluir um tutor apaga os gatos e as visitas dele.
 * Erros são tratados num middleware central (`src/middlewares/tratarErros.js`).
 
-Testes: `npm test` roda os 42 testes automatizados (Jest + Supertest) da API. Para testar na mão, `docs/requisicoes.http` tem as requisições com login e token (VS Code "REST Client" ou IntelliJ). A coleção `docs/insomnia_testes_catsitter.json` é da Etapa 1, não usa token e está desatualizada.
+Cada requisição aparece no terminal (método, rota, status e tempo). Com `MONITOR=true` no `.env`, `http://localhost:3000/monitor` mostra ao vivo o envio e a resposta, com senha e token escondidos, apenas no próprio computador.
+
+Testes: `npm test` roda os 45 testes automatizados (Jest + Supertest) da API. Para testar na mão, `docs/requisicoes.http` tem as requisições com login e token (VS Code "REST Client" ou IntelliJ). A coleção `docs/insomnia_testes_catsitter.json` é da Etapa 1, não usa token e está desatualizada.
 
 ### Aplicação mobile
 
@@ -177,7 +179,7 @@ Protótipo: [Figma do CatSitter](https://www.figma.com/design/okuK2EpVV4ukLmNqml
 * Splash (decide o destino pela sessão salva), Login e Cadastro (tutor ou cuidador).
 * Tutor: Início (resumo e próximas visitas), Gatos (listar, cadastrar, editar, excluir), Visitas (agendar, editar, excluir e cancelar), Perfil (editar, histórico, sair, excluir conta).
 * Cuidador: Explorar (solicitações pendentes e aceitar), Visitas (concluir e cancelar), Histórico de animais atendidos, Perfil.
-* Compartilhada: Detalhes da visita (`/visita/[id]`), aberta pelo link "Ver detalhes" dos cartões.
+* Compartilhada: Detalhes da visita (`/visita/[id]`), aberta ao tocar num cartão de visita; é onde o cuidador aceita a solicitação. Itens do Figma que dependem da API estão em `docs/figma-pendencias-api.md`.
 
 Organização do código em `mobile/src`: `app/` (telas e rotas), `services/` (chamadas à API: `api.ts`, `authService`, `gatoService`, `solicitacaoService`, `perfilService`), `utils/` e `hooks/`.
 
@@ -212,7 +214,7 @@ npx expo start
 | Integrante | Responsabilidades e commits |
 | ---------- | --------------------------- |
 | Maria Eduarda Freitas | API base: [modelos](https://github.com/eduarda-freitass/CatSitter/commit/4ee5605), [controllers](https://github.com/eduarda-freitass/CatSitter/commit/5c98898), [rotas](https://github.com/eduarda-freitass/CatSitter/commit/590e4a2), [servidor](https://github.com/eduarda-freitass/CatSitter/commit/24cd08a), [documentação](https://github.com/eduarda-freitass/CatSitter/commit/7b28230), [testes automatizados](https://github.com/eduarda-freitass/CatSitter/commit/19af972). Etapa 2: [login com JWT e proteção das rotas](https://github.com/eduarda-freitass/CatSitter/commit/14589b4), [estrutura do app Expo, login, cadastro e perfil](https://github.com/eduarda-freitass/CatSitter/commit/fcc8668) |
-| Maria Clara Marques | [Códigos de erro](https://github.com/eduarda-freitass/CatSitter/commit/2d9e9e3), [cancelamento de solicitações](https://github.com/eduarda-freitass/CatSitter/commit/71f1aac), [conflito de horário do cuidador](https://github.com/eduarda-freitass/CatSitter/commit/5f478b9), endpoints de cuidador e documentação das regras (commits `e32eec9`, `b8530a8`, `2cc331f`, `79d8017`) |
+| Maria Clara Marques | [Códigos de erro](https://github.com/eduarda-freitass/CatSitter/commit/2d9e9e3), [cancelamento de solicitações](https://github.com/eduarda-freitass/CatSitter/commit/71f1aac), [conflito de horário do cuidador](https://github.com/eduarda-freitass/CatSitter/commit/5f478b9), endpoints de cuidador e documentação das regras (commits `e32eec9`, `b8530a8`, `2cc331f`, `79d8017`). Etapa 2: telas de gatos, agendamento com calendário, detalhes e listas de visitas no desenho do Figma (`c4b5f97`) |
 | Guilherme Cardoso | [Criptografia de senha](https://github.com/eduarda-freitass/CatSitter/commit/3272f72), [testes adicionais](https://github.com/eduarda-freitass/CatSitter/commit/4d4d51b). Etapa 2: revisão da API (conflito de horário, `JWT_SECRET`, perfis privados: `2ab9b39`, `b1fa632`), dados do tutor para o cuidador, validação de data/horário e `npm run seed` (`f61dc37`), limpeza do template Expo e correções do app (`19942ba`, `6392900`), editar/excluir solicitação (`90c274b`), cancelar visita pelo cuidador (`043a2ae`), tela de detalhes (`fd46411`), validação compartilhada (`32e8cf4`), aviso ao excluir conta (`b237cce`), versões do Expo SDK (`eff80ea`), roteiro da demonstração e README |
 
 Histórico completo: `git log --format='%h %an %s'`.

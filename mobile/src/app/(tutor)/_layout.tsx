@@ -1,6 +1,6 @@
 
 import { Tabs } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useGuardaSessao } from '@/hooks/useGuardaSessao';
 
 export default function TutorLayout() {
@@ -11,7 +11,7 @@ export default function TutorLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: '#6B3AC4',
-        tabBarInactiveTintColor: '#A99BBE',
+        tabBarInactiveTintColor: '#776C8F',
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: '#EEE7F7',
@@ -30,7 +30,7 @@ export default function TutorLayout() {
         options={{
           title: 'Início',
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={String(color)} />
+            <Ionicons name={focused ? 'paw' : 'paw-outline'} size={size} color={String(color)} />
           ),
         }}
       />
@@ -39,8 +39,8 @@ export default function TutorLayout() {
         name="gatos"
         options={{
           title: 'Gatos',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'paw' : 'paw-outline'} size={size} color={String(color)} />
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="cat" size={size} color={String(color)} />
           ),
         }}
       />

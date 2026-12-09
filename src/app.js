@@ -1,9 +1,14 @@
 const express = require("express");
 const cors = require("cors");
 const tratarErros = require("./middlewares/tratarErros");
+const { registrar, rotasMonitor, MONITOR_LIGADO } = require("./middlewares/monitor");
 
 const app = express();
 
+// Antes do cors(): outros sites não podem ler o monitor.
+if (MONITOR_LIGADO) app.use("/monitor", rotasMonitor);
+
+app.use(registrar);
 app.use(cors());
 app.use(express.json());
 

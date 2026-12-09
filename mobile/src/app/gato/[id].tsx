@@ -30,13 +30,15 @@ export default function PerfilGatoScreen() {
 
   async function excluir() {
     if (!gato) return;
-    const ok = await confirmar('Excluir gato', `Deseja realmente excluir ${gato.nome}?`, 'Excluir');
+    const aviso = visitas.length
+      ? ` As visitas dele (${visitas.length}) também serão apagadas.`
+      : '';
+    const ok = await confirmar('Excluir gato', `Deseja realmente excluir ${gato.nome}?${aviso}`, 'Excluir');
     if (!ok) return;
     try {
       await excluirGato(gato.id);
       router.back();
     } catch (e) {
-      // O backend pode recusar, por exemplo se houver visita vinculada.
       avisar('Não foi possível excluir', mensagemDeErro(e));
     }
   }
