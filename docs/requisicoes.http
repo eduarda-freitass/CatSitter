@@ -86,7 +86,7 @@ POST {{base}}/solicitacoes
 Authorization: Bearer {{tokenTutor}}
 Content-Type: application/json
 
-{ "dataVisita": "2026-12-20", "horario": "10:00", "servicos": "Alimentação e limpeza da caixa", "valor": 50, "gatoId": 1 }
+{ "dataVisita": "2027-01-20", "horario": "10:00", "duracao": 30, "servicos": "Alimentação e limpeza da caixa", "valor": 50, "gatoId": 1 }
 
 ###
 @solicitacaoId = {{novaSolicitacao.response.body.id}}

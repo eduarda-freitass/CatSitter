@@ -50,7 +50,7 @@ async function criarSolicitacao(cliente, extras = {}) {
         .post("/solicitacoes")
         .set("Authorization", authHeader(cliente.id, "cliente"))
         .send({
-            dataVisita: "2026-10-10",
+            dataVisita: "2099-10-10",
             horario: "14:00",
             servicos: "Alimentação",
             valor: 50,

@@ -2,6 +2,7 @@
 
 const request = require("supertest");
 const app = require("../src/app");
+const { Solicitacao } = require("../src/models");
 const sequelize = require("../src/database/database");
 const { authHeader } = require("./helpers/auth");
 
@@ -59,7 +60,7 @@ function criarSolicitacao(cliente, gato, extras = {}) {
         .post("/solicitacoes")
         .set("Authorization", authHeader(cliente.id, "cliente"))
         .send({
-            dataVisita: "2026-10-10",
+            dataVisita: "2099-10-10",
             horario: "14:00",
             servicos: "Alimentação e limpeza da caixa",
             observacoes: "Visita normal",
@@ -181,6 +182,8 @@ describe("Solicitações", () => {
         const solicitacao = await criarSolicitacao(cliente, gato);
         await aceitar(solicitacao.body.id, cuidador);
 
+        await Solicitacao.update({ dataVisita: "2020-01-01" }, { where: { id: solicitacao.body.id } });
+
         const resposta = await concluir(solicitacao.body.id, cuidador);
 
         expect(resposta.status).toBe(200);
@@ -223,6 +226,7 @@ describe("Solicitações", () => {
         const solicitacao = await criarSolicitacao(cliente, gato);
         await aceitar(solicitacao.body.id, cuidador);
 
+        await Solicitacao.update({ dataVisita: "2020-01-01" }, { where: { id: solicitacao.body.id } });
         const primeira = await concluir(solicitacao.body.id, cuidador);
         expect(primeira.status).toBe(200);
 
@@ -252,6 +256,7 @@ describe("Solicitações", () => {
 
         const solicitacao = await criarSolicitacao(cliente, gato);
         await aceitar(solicitacao.body.id, cuidador);
+        await Solicitacao.update({ dataVisita: "2020-01-01" }, { where: { id: solicitacao.body.id } });
         await concluir(solicitacao.body.id, cuidador);
 
         const resposta = await cancelar(solicitacao.body.id, cliente);
@@ -319,4 +324,119 @@ describe("Solicitações", () => {
             .toBe("Somente solicitações pendentes podem ser alteradas.");
     });
 
+});
+
+
+describe("Duração da visita", () => {
+
+    // aceita no futuro e depois move a visita no tempo, direto no banco
+    async function visitaAceita(quando = {}) {
+        const { cliente, gato } = await criarClienteEGato();
+        const cuidador = await criarCuidador();
+        const solicitacao = await criarSolicitacao(cliente, gato);
+        await aceitar(solicitacao.body.id, cuidador);
+        await Solicitacao.update(quando, { where: { id: solicitacao.body.id } });
+
+        return { solicitacao: solicitacao.body, cuidador };
+    }
+
+    // hora local "AAAA-MM-DD" e "HH:MM" de agora + minutos
+    function daquiA(minutos) {
+        const [dataVisita, hora] = new Date(Date.now() + minutos * 60000)
+            .toLocaleString("sv-SE")
+            .split(" ");
+
+        return { dataVisita, horario: hora.slice(0, 5) };
+    }
+
+    test("sem informar, a visita dura 30 minutos", async () => {
+        const { solicitacao } = await visitaAceita();
+
+        expect(solicitacao.duracao).toBe(30);
+    });
+
+    test("recusa duração diferente de 30, 45 ou 60", async () => {
+        const { cliente, gato } = await criarClienteEGato();
+
+        const resposta = await criarSolicitacao(cliente, gato, { duracao: 20 });
+
+        expect(resposta.status).toBe(400);
+    });
+
+    test("não conclui antes da data marcada", async () => {
+        const { solicitacao, cuidador } = await visitaAceita({ dataVisita: "2099-01-01" });
+
+        const resposta = await concluir(solicitacao.id, cuidador);
+
+        expect(resposta.status).toBe(409);
+        expect(resposta.body.erro).toContain("depois de terminar");
+    });
+
+    test("não conclui com a visita ainda em andamento", async () => {
+        const { solicitacao, cuidador } = await visitaAceita({ ...daquiA(-20), duracao: 60 });
+
+        expect((await concluir(solicitacao.id, cuidador)).status).toBe(409);
+    });
+
+    test("conclui depois de início + duração", async () => {
+        const { solicitacao, cuidador } = await visitaAceita({ ...daquiA(-70), duracao: 60 });
+
+        expect((await concluir(solicitacao.id, cuidador)).status).toBe(200);
+    });
+});
+
+
+describe("Datas passadas e sobreposição", () => {
+
+    async function preparar() {
+        const { cliente, gato } = await criarClienteEGato();
+        const cuidador = await criarCuidador();
+
+        return { cliente, gato, cuidador };
+    }
+
+    test("não agenda em horário que já passou", async () => {
+        const { cliente, gato } = await preparar();
+
+        const resposta = await criarSolicitacao(cliente, gato, { dataVisita: "2020-01-01" });
+
+        expect(resposta.status).toBe(400);
+    });
+
+    test("não edita para um horário que já passou", async () => {
+        const { cliente, gato } = await preparar();
+        const { body } = await criarSolicitacao(cliente, gato);
+
+        const resposta = await request(app)
+            .put(`/solicitacoes/${body.id}`)
+            .set("Authorization", authHeader(cliente.id, "cliente"))
+            .send({ dataVisita: "2020-01-01" });
+
+        expect(resposta.status).toBe(400);
+    });
+
+    test("cuidador não aceita visita pendente que já passou", async () => {
+        const { cliente, gato, cuidador } = await preparar();
+        const { body } = await criarSolicitacao(cliente, gato);
+        await Solicitacao.update({ dataVisita: "2020-01-01" }, { where: { id: body.id } });
+
+        const resposta = await aceitar(body.id, cuidador);
+
+        expect(resposta.status).toBe(409);
+        expect(resposta.body.erro).toBe("O horário desta visita já passou.");
+    });
+
+    test.each([
+        ["10:15", 409],
+        ["09:45", 409],
+        ["11:00", 200],
+        ["09:30", 200]
+    ])("com uma visita 10:00-11:00 aceita, outra às %s responde %i", async (horario, esperado) => {
+        const { cliente, gato, cuidador } = await preparar();
+        const primeira = await criarSolicitacao(cliente, gato, { horario: "10:00", duracao: 60 });
+        await aceitar(primeira.body.id, cuidador);
+        const segunda = await criarSolicitacao(cliente, gato, { horario, duracao: 30 });
+
+        expect((await aceitar(segunda.body.id, cuidador)).status).toBe(esperado);
+    });
 });

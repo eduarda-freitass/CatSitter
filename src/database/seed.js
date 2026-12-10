@@ -3,6 +3,7 @@
 require("dotenv").config();
 
 const sequelize = require("./database");
+const atualizarBanco = require("./atualizar");
 const { Cliente, Cuidador, Gato, Solicitacao } = require("../models");
 
 const SENHA = "123456";
@@ -11,7 +12,8 @@ const diaDaquiA = (dias) => {
     const data = new Date();
     data.setDate(data.getDate() + dias);
 
-    return data.toISOString().slice(0, 10);
+    // data local: toISOString() pularia um dia à noite no Brasil
+    return data.toLocaleDateString("sv-SE");
 };
 
 async function obterOuCriar(Modelo, email, dados) {
@@ -21,7 +23,7 @@ async function obterOuCriar(Modelo, email, dados) {
 }
 
 async function semear() {
-    await sequelize.sync();
+    await atualizarBanco();
 
     const tutor = await obterOuCriar(Cliente, "tutor@catsitter.com", {
         nome: "Maria Souza",
@@ -58,40 +60,48 @@ async function semear() {
         clienteId: tutor.id
     });
 
-    await Solicitacao.bulkCreate([
-        {
-            dataVisita: diaDaquiA(2),
-            horario: "09:00",
-            servicos: "Alimentação e limpeza da caixa",
-            valor: 50,
-            gatoId: mel.id
-        },
-        {
-            dataVisita: diaDaquiA(3),
-            horario: "15:00",
-            servicos: "Medicação e brincadeira",
-            valor: 60,
-            gatoId: thor.id
-        },
-        {
-            dataVisita: diaDaquiA(1),
-            horario: "10:00",
-            servicos: "Alimentação",
-            valor: 45,
-            gatoId: mel.id,
-            status: "ACEITA",
-            cuidadorId: cuidador.id
-        },
-        {
-            dataVisita: diaDaquiA(-3),
-            horario: "08:00",
-            servicos: "Alimentação e água fresca",
-            valor: 45,
-            gatoId: thor.id,
-            status: "CONCLUIDA",
-            cuidadorId: cuidador.id
-        }
-    ]);
+    const luna = await Gato.create({
+        nome: "Luna",
+        idade: 1,
+        raca: "Siamês",
+        peso: 3.1,
+        observacoes: "Filhote medrosa, se esconde embaixo da cama.",
+        clienteId: tutor.id
+    });
+
+    // [dia, horário, duração, status, gato, valor, serviços]
+    // Os horários de hoje são pensados para uma apresentação entre 15:30 e 17:30.
+    const visitas = [
+        // já terminaram: o cuidador pode concluir ao vivo
+        [0, "14:00", 30, "ACEITA", mel, 45, "Alimentação e água fresca"],
+        [0, "14:45", 45, "ACEITA", thor, 55, "Medicação e brincadeira"],
+        // ainda não começou: mostra o aviso de quando poderá concluir
+        [0, "18:00", 30, "ACEITA", luna, 40, "Alimentação e companhia"],
+        // sobrepõe a das 18:00: aceitar mostra o conflito
+        [0, "18:15", 30, "PENDENTE", mel, 45, "Limpeza da caixa"],
+        // livre: aceitar funciona
+        [0, "19:00", 60, "PENDENTE", thor, 60, "Remédio, alimentação e escovação"],
+        [1, "10:00", 30, "ACEITA", mel, 45, "Alimentação"],
+        [2, "09:00", 45, "PENDENTE", luna, 50, "Alimentação e limpeza da caixa"],
+        [3, "15:00", 60, "PENDENTE", thor, 60, "Medicação e brincadeira"],
+        [-1, "17:00", 45, "CONCLUIDA", mel, 50, "Brincadeira e limpeza da caixa"],
+        [-3, "08:00", 30, "CONCLUIDA", thor, 45, "Alimentação e água fresca"],
+        [-5, "11:00", 30, "CONCLUIDA", luna, 40, "Alimentação"],
+        [-2, "16:00", 30, "CANCELADA", mel, 45, "Alimentação"]
+    ];
+
+    await Solicitacao.bulkCreate(
+        visitas.map(([dia, horario, duracao, status, gato, valor, servicos]) => ({
+            dataVisita: diaDaquiA(dia),
+            horario,
+            duracao,
+            status,
+            gatoId: gato.id,
+            valor,
+            servicos,
+            cuidadorId: status === "ACEITA" || status === "CONCLUIDA" ? cuidador.id : null
+        }))
+    );
 
     console.log("Dados de demonstração criados.");
     console.log(`Tutor:    tutor@catsitter.com / ${SENHA}`);

@@ -55,8 +55,8 @@ const gato = corpo(
     { nome: "Luna", idade: 2, raca: "SRD", peso: 3.5, observacoes: "Tímida" }
 );
 
-const camposVisita = { dataVisita: texto, horario: texto, servicos: texto, observacoes: texto, valor: numero };
-const exemploVisita = { dataVisita: "2027-01-15", horario: "18:00", servicos: "Alimentação", observacoes: "", valor: 50 };
+const camposVisita = { dataVisita: texto, horario: texto, duracao: inteiro, servicos: texto, observacoes: texto, valor: numero };
+const exemploVisita = { dataVisita: "2027-01-15", horario: "18:00", duracao: 30, servicos: "Alimentação", observacoes: "", valor: 50 };
 
 const novaVisita = corpo(
     objeto({ ...camposVisita, gatoId: inteiro }, ["dataVisita", "horario", "servicos", "valor", "gatoId"]),

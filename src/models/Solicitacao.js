@@ -18,6 +18,14 @@ const Solicitacao = sequelize.define("Solicitacao", {
         allowNull: false
     },
 
+    // Duração prevista, em minutos.
+    duracao: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 30,
+        validate: { isIn: [[30, 45, 60]] }
+    },
+
     servicos: {
         type: DataTypes.STRING,
         allowNull: false
