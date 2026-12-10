@@ -9,7 +9,7 @@ if (!process.env.JWT_SECRET) {
 const app = require("./app");
 const sequelize = require("./database/database");
 
-require("./models");
+const atualizarBanco = require("./database/atualizar");
 
 const PORT = process.env.PORT || 3000;
 
@@ -19,7 +19,7 @@ async function iniciarServidor() {
 
         console.log("Banco de dados conectado.");
 
-        await sequelize.sync();
+        await atualizarBanco();
 
         console.log("Tabelas criadas com sucesso.");
 

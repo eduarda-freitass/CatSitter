@@ -15,7 +15,7 @@ import { useRouter } from 'expo-router';
 import { Logo } from '@/components/Logo';
 import { Eye, EyeOff } from 'lucide-react-native';
 import { apiRequest } from '@/services/api';
-import { SENHA_MINIMA, emailValido, telefoneValido } from '@/utils/validacao';
+import { SENHA_MINIMA, emailValido, formatarTelefone, telefoneValido } from '@/utils/validacao';
 
 export default function CadastroScreen() {
   const router = useRouter();
@@ -37,20 +37,6 @@ export default function CadastroScreen() {
     }
 
     Alert.alert(titulo, mensagem);
-  }
-
-  function formatarTelefone(valor: string) {
-    const numeros = valor.replace(/\D/g, '').slice(0, 11);
-
-    if (numeros.length <= 2) {
-      return numeros.length ? `(${numeros}` : '';
-    }
-
-    if (numeros.length <= 7) {
-      return `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
-    }
-
-    return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
   }
 
   function formatarMoeda(valor: string) {

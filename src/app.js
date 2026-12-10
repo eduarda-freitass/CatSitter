@@ -1,5 +1,7 @@
 const express = require("express");
 const cors = require("cors");
+const swaggerUi = require("swagger-ui-express");
+const openapi = require("./docs/openapi");
 const tratarErros = require("./middlewares/tratarErros");
 const { registrar, rotasMonitor, MONITOR_LIGADO } = require("./middlewares/monitor");
 
@@ -12,6 +14,7 @@ app.use(registrar);
 app.use(cors());
 app.use(express.json());
 
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 app.use("/clientes", require("./routes/clienteRoutes"));
 app.use("/cuidadores", require("./routes/cuidadorRoutes"));
 app.use("/gatos", require("./routes/gatoRoutes"));

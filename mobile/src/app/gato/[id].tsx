@@ -38,6 +38,7 @@ export default function PerfilGatoScreen() {
     try {
       await excluirGato(gato.id);
       router.back();
+      avisar('Pronto', 'Gato excluído.');
     } catch (e) {
       avisar('Não foi possível excluir', mensagemDeErro(e));
     }
@@ -79,7 +80,7 @@ export default function PerfilGatoScreen() {
           </View>
         ) : null}
 
-        <Botao texto="Ver visitas" onPress={() => router.push('/(tutor)/visitas' as any)} />
+        <Botao texto="Ver visitas" onPress={() => router.push({ pathname: '/(tutor)/visitas', params: { gatoId: gato.id, nome: gato.nome } })} />
         <Botao
           texto="Editar perfil"
           tipo="suave"

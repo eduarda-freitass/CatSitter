@@ -6,11 +6,12 @@ import {
   ScrollView,
   StyleSheet,
   ActivityIndicator,
+  TouchableOpacity,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { obterSessao } from '@/services/authService';
 import { mensagemDeErro } from '@/services/perfilService';
-import { hojeISO } from '@/utils/data';
+import { dinheiro, hojeISO } from '@/utils/data';
 import { CartaoVisita } from '@/components/ui';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -75,6 +76,9 @@ export default function TutorHomeScreen() {
 
   const hoje = hojeISO();
 
+  const somarValores = (lista: Solicitacao[]) =>
+    lista.reduce((total, { valor }) => total + Number(valor), 0);
+
   const proximasVisitas = [...pendentes, ...aceitas]
     .filter((item) => item.dataVisita >= hoje)
     .sort((a, b) => a.dataVisita.localeCompare(b.dataVisita));
@@ -119,11 +123,16 @@ export default function TutorHomeScreen() {
           </Text>
         </View>
 
-        <View style={styles.avatar}>
+        <TouchableOpacity
+          style={styles.avatar}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir meu perfil"
+          onPress={() => router.navigate('/(tutor)/perfil')}
+        >
           <Text style={styles.avatarTexto}>
             {nome.charAt(0).toUpperCase()}
           </Text>
-        </View>
+        </TouchableOpacity>
       </View>
 
       <View style={styles.boasVindas}>
@@ -148,6 +157,18 @@ export default function TutorHomeScreen() {
           <CartaoResumo titulo="PENDENTES" quantidade={pendentes.length} icone="time-outline" destaque />
           <CartaoResumo titulo="ACEITAS" quantidade={aceitas.length} icone="checkmark-circle-outline" />
           <CartaoResumo titulo="CONCLUÍDAS" quantidade={concluidas.length} icone="checkmark-done-circle-outline" />
+        </View>
+      )}
+
+      {!carregando && (
+        <View style={styles.totais} accessible>
+          <Text style={styles.totalRotulo}>Total em visitas concluídas</Text>
+          <Text style={styles.totalValor}>{dinheiro(somarValores(concluidas))}</Text>
+          <Text style={styles.totalRotulo}>
+            {concluidas.length === 0
+              ? 'Nenhuma visita concluída ainda'
+              : `${concluidas.length} ${concluidas.length === 1 ? 'visita' : 'visitas'} desde o início`}
+          </Text>
         </View>
       )}
 
@@ -236,13 +257,13 @@ const styles = StyleSheet.create({
   },
   subtituloLogo: {
     color: CORES.cinza,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: CORES.lavanda,
     alignItems: 'center',
     justifyContent: 'center',
@@ -253,8 +274,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   boasVindas: {
-    marginTop: 35,
-    marginBottom: 28,
+    marginTop: 24,
+    marginBottom: 24,
   },
   titulo: {
     fontSize: 25,
@@ -297,9 +318,26 @@ const styles = StyleSheet.create({
   },
   tituloResumo: {
     color: CORES.cinza,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
     marginTop: 5,
+  },
+  totais: {
+    marginTop: 12,
+    backgroundColor: CORES.branco,
+    borderRadius: 17,
+    padding: 16,
+    alignItems: 'center',
+    gap: 4,
+  },
+  totalRotulo: {
+    color: CORES.cinza,
+    fontSize: 13,
+  },
+  totalValor: {
+    color: CORES.roxo,
+    fontSize: 28,
+    fontWeight: '800',
   },
   secao: {
     marginTop: 30,

@@ -16,7 +16,7 @@ import {
   SESSAO_EXPIRADA,
 } from '@/services/perfilService';
 import { avisar } from '@/utils/dialogo';
-import { emailValido, telefoneValido } from '@/utils/validacao';
+import { emailValido, formatarTelefone, parseValor, telefoneValido } from '@/utils/validacao';
 
 export default function EditarPerfilScreen() {
   const router = useRouter();
@@ -31,6 +31,7 @@ export default function EditarPerfilScreen() {
   const [telefone, setTelefone] = useState('');
   const [email, setEmail] = useState('');
   const [experiencia, setExperiencia] = useState('');
+  const [valorVisita, setValorVisita] = useState('');
   const [ehCuidador, setEhCuidador] = useState(false);
 
   const [carregando, setCarregando] = useState(true);
@@ -45,9 +46,10 @@ export default function EditarPerfilScreen() {
       const perfil = await buscarPerfil();
 
       setNome(perfil.nome);
-      setTelefone(perfil.telefone);
+      setTelefone(formatarTelefone(perfil.telefone));
       setEmail(perfil.email);
       setExperiencia(perfil.experiencia ?? '');
+      setValorVisita(String(perfil.valorVisita ?? '').replace('.', ','));
       setEhCuidador(perfil.tipo === 'cuidador');
     } catch (e) {
       if (e instanceof Error && e.message === SESSAO_EXPIRADA) {
@@ -83,14 +85,21 @@ export default function EditarPerfilScreen() {
       return;
     }
 
+    const valor = parseValor(valorVisita);
+
+    if (ehCuidador && !(valor > 0)) {
+      avisar('Atenção', 'Informe um valor de visita maior que zero.');
+      return;
+    }
+
     setSalvando(true);
 
     try {
       await atualizarPerfil({
         nome: nome.trim(),
         email: email.trim(),
-        telefone: telefone.trim(),
-        ...(ehCuidador ? { experiencia: experiencia.trim() || null } : {}),
+        telefone: telefone.replace(/\D/g, ''),
+        ...(ehCuidador ? { experiencia: experiencia.trim() || null, valorVisita: valor } : {}),
       });
 
       avisar('Sucesso', 'Perfil atualizado!');
@@ -162,7 +171,7 @@ export default function EditarPerfilScreen() {
         <TextInput
           style={styles.input}
           value={telefone}
-          onChangeText={setTelefone}
+          onChangeText={(texto) => setTelefone(formatarTelefone(texto))}
           placeholder="Digite seu telefone"
           placeholderTextColor="#A18EAF"
           keyboardType="phone-pad"
@@ -181,6 +190,16 @@ export default function EditarPerfilScreen() {
 
         {ehCuidador && (
           <>
+            <Text style={styles.label}>Valor por visita (R$)</Text>
+            <TextInput
+              style={styles.input}
+              value={valorVisita}
+              onChangeText={setValorVisita}
+              placeholder="50,00"
+              placeholderTextColor="#A18EAF"
+              keyboardType="decimal-pad"
+            />
+
             <Text style={styles.label}>Sobre você</Text>
             <TextInput
               style={[styles.input, styles.textArea]}

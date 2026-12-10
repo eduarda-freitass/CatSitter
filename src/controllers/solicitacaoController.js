@@ -6,16 +6,22 @@ const filtrarCampos = require("../utils/filtrarCampos");
 const CAMPOS_EDITAVEIS = [
     "dataVisita",
     "horario",
+    "duracao",
     "servicos",
     "observacoes",
     "valor"
 ];
 
+const DURACOES = [30, 45, 60];
 const REGEX_DATA = /^\d{4}-\d{2}-\d{2}$/;
 const REGEX_HORARIO = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // Só valida os campos informados; devolve a mensagem de erro ou null.
-const validarDataEHorario = ({ dataVisita, horario }) => {
+const validarDataEHorario = ({ dataVisita, horario, duracao }) => {
+    if (duracao !== undefined && !DURACOES.includes(Number(duracao))) {
+        return "A duração deve ser de 30, 45 ou 60 minutos.";
+    }
+
     if (
         dataVisita !== undefined &&
         (!REGEX_DATA.test(dataVisita) || Number.isNaN(Date.parse(dataVisita)))
@@ -29,6 +35,18 @@ const validarDataEHorario = ({ dataVisita, horario }) => {
 
     return null;
 };
+
+// Horário local do servidor.
+const inicioDaVisita = ({ dataVisita, horario }) =>
+    new Date(`${dataVisita}T${horario}:00`);
+
+const fimDaVisita = (visita) =>
+    new Date(inicioDaVisita(visita).getTime() + visita.duracao * 60000);
+
+const seSobrepoem = (a, b) =>
+    inicioDaVisita(a) < fimDaVisita(b) && inicioDaVisita(b) < fimDaVisita(a);
+
+const jaComecou = (visita) => inicioDaVisita(visita) <= new Date();
 
 // Dados do cuidador que o tutor pode ver (sem e-mail).
 const ATRIBUTOS_CUIDADOR = ["id", "nome", "telefone", "valorVisita", "experiencia"];
@@ -158,6 +176,7 @@ const criar = async (req, res) => {
     const {
         dataVisita,
         horario,
+        duracao,
         servicos,
         observacoes,
         valor,
@@ -185,10 +204,16 @@ const criar = async (req, res) => {
         });
     }
 
-    const erroDataHora = validarDataEHorario({ dataVisita, horario });
+    const erroDataHora = validarDataEHorario({ dataVisita, horario, duracao });
 
     if (erroDataHora) {
         return res.status(400).json({ erro: erroDataHora });
+    }
+
+    if (jaComecou({ dataVisita, horario })) {
+        return res.status(400).json({
+            erro: "Escolha uma data e um horário que ainda não passaram."
+        });
     }
 
     const gato = await Gato.findByPk(gatoId);
@@ -208,6 +233,7 @@ const criar = async (req, res) => {
     const solicitacao = await Solicitacao.create({
         dataVisita,
         horario,
+        duracao,
         servicos,
         observacoes,
         valor,
@@ -270,6 +296,18 @@ const atualizar = async (req, res) => {
         return res.status(400).json({ erro: erroDataHora });
     }
 
+    if (
+        (campos.dataVisita !== undefined || campos.horario !== undefined) &&
+        jaComecou({
+            dataVisita: campos.dataVisita ?? solicitacao.dataVisita,
+            horario: campos.horario ?? solicitacao.horario
+        })
+    ) {
+        return res.status(400).json({
+            erro: "Escolha uma data e um horário que ainda não passaram."
+        });
+    }
+
     await solicitacao.update(campos);
 
     res.status(200).json(solicitacao);
@@ -324,22 +362,23 @@ const aceitar = async (req, res) => {
         });
     }
 
-    // Um cuidador não pode aceitar duas solicitações na mesma data e horário.
+    // Um cuidador não pode aceitar duas visitas que se sobrepõem.
     // Só verifica se a solicitação ainda está pendente, para não acusar
     // conflito com ela mesma quando o cuidador a aceita de novo.
     const alvo = await Solicitacao.findByPk(req.params.id);
 
     if (alvo && alvo.status === "PENDENTE") {
-        const conflito = await Solicitacao.findOne({
-            where: {
-                cuidadorId: req.usuario.id,
-                dataVisita: alvo.dataVisita,
-                horario: alvo.horario,
-                status: "ACEITA"
-            }
+        if (jaComecou(alvo)) {
+            return res.status(409).json({
+                erro: "O horário desta visita já passou."
+            });
+        }
+
+        const aceitas = await Solicitacao.findAll({
+            where: { cuidadorId: req.usuario.id, status: "ACEITA" }
         });
 
-        if (conflito) {
+        if (aceitas.some((outra) => seSobrepoem(outra, alvo))) {
             return res.status(409).json({
                 erro: "Cuidador já possui uma solicitação nesse dia e horário."
             });
@@ -408,6 +447,21 @@ const concluir = async (req, res) => {
     if (solicitacao.status !== "ACEITA") {
         return res.status(409).json({
             erro: "A solicitação precisa estar aceita para ser concluída."
+        });
+    }
+
+    const fim = fimDaVisita(solicitacao);
+
+    if (Date.now() < fim.getTime()) {
+        const quando = fim.toLocaleString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+
+        return res.status(409).json({
+            erro: `A visita só pode ser concluída depois de terminar (${quando}).`
         });
     }
 

@@ -49,7 +49,7 @@ async function criarGatoESolicitacao(cliente) {
         .post("/solicitacoes")
         .set("Authorization", authHeader(cliente.id, "cliente"))
         .send({
-            dataVisita: "2026-10-10",
+            dataVisita: "2099-10-10",
             horario: "14:00",
             servicos: "Alimentação",
             valor: 50,
@@ -80,6 +80,7 @@ describe("Exclusão de conta", () => {
         await request(app)
             .patch(`/solicitacoes/${solicitacao.id}/aceitar`)
             .set("Authorization", comoCuidador(cuidador));
+        await Solicitacao.update({ dataVisita: "2020-01-01" }, { where: { id: solicitacao.id } });
         await request(app)
             .patch(`/solicitacoes/${solicitacao.id}/concluir`)
             .set("Authorization", comoCuidador(cuidador));

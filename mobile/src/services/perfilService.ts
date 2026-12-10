@@ -13,6 +13,7 @@ export interface DadosPerfil {
   email: string;
   telefone: string;
   experiencia?: string | null;
+  valorVisita?: number;
 }
 
 async function usuarioDaSessao(): Promise<Usuario> {
@@ -38,6 +39,7 @@ function montarPerfil(dados: any, tipo: Usuario['tipo'], id: number): Usuario {
     email: dados?.email ?? '',
     telefone: dados?.telefone ?? '',
     experiencia: dados?.experiencia ?? null,
+    valorVisita: dados?.valorVisita,
     tipo,
   };
 }

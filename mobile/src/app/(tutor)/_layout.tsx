@@ -1,9 +1,12 @@
 
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useGuardaSessao } from '@/hooks/useGuardaSessao';
 
 export default function TutorLayout() {
+  // Reserva o espaço da barra de gestos do Android.
+  const { bottom } = useSafeAreaInsets();
   useGuardaSessao('cliente');
 
   return (
@@ -15,9 +18,9 @@ export default function TutorLayout() {
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: '#EEE7F7',
-          height: 65,
+          height: 65 + bottom,
           paddingTop: 8,
-          paddingBottom: 8,
+          paddingBottom: 8 + bottom,
         },
         tabBarLabelStyle: {
           fontSize: 11,

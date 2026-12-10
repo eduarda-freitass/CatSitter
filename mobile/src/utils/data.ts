@@ -24,3 +24,22 @@ export function dataCurta(data: string) {
 export function dinheiro(valor: number | string) {
   return `R$ ${Number(valor).toFixed(2).replace('.', ',')}`;
 }
+
+// null quando a visita já terminou (início + duração); senão, a data e a hora em que a conclusão libera.
+export function esperaParaConcluir(
+  { dataVisita, horario, duracao = 30 }: { dataVisita: string; horario: string; duracao?: number },
+  agora = new Date()
+) {
+  const fim = new Date(new Date(`${dataVisita}T${horario}:00`).getTime() + duracao * 60000);
+  if (agora >= fim) return null;
+  const hora = String(fim.getHours()).padStart(2, '0');
+  const minuto = String(fim.getMinutes()).padStart(2, '0');
+  return `${fim.getDate()} ${MESES[fim.getMonth()]} às ${hora}:${minuto}`;
+}
+
+export function jaComecou(
+  { dataVisita, horario }: { dataVisita: string; horario: string },
+  agora = new Date()
+) {
+  return new Date(`${dataVisita}T${horario}:00`) <= agora;
+}
