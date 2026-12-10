@@ -15,12 +15,12 @@ Equipe: CatSitter 5
 
 Quem tem gato e viaja por um fim de semana costuma depender de um conhecido ou de um grupo de mensagens para achar alguém que passe em casa, alimente o animal e limpe a caixa de areia. O CatSitter conecta essas pessoas (**tutores**) a **cuidadores** freelancers, num aplicativo mobile com uma API REST por trás.
 
-Caso de uso: Maria tem dois gatos, a Mel e o Thor, e viaja na sexta. No app ela cadastra os gatos, agenda uma visita para sábado às 09:00 (alimentação e limpeza da caixa) e define o valor. A solicitação fica **pendente**. Carlos, cuidador, abre a aba de solicitações, vê a visita (com o nome da Maria e o gato), aceita e, se já tiver outra visita no mesmo dia e horário, o sistema recusa. Depois de visitar a Mel, ele marca a visita como **concluída**, e a Maria vê o resultado no histórico dela.
+Caso de uso: Maria tem dois gatos, a Mel e o Thor, e viaja na sexta. No app ela cadastra os gatos, agenda uma visita para sábado às 09:00 (alimentação e limpeza da caixa) e define o valor. A solicitação fica **pendente**. Carlos, cuidador, abre a aba de solicitações, vê a visita (com o nome da Maria e o gato), aceita e, se já tiver outra visita no mesmo dia e horário, o sistema recusa. Depois de visitar a Mel, ele marca a visita como **concluída**, e a Maria vê o resultado em Últimas visitas.
 
 Funcionalidades:
 
-* **Tutor:** cadastro e login, cadastro/edição/exclusão de gatos, agendamento, edição, exclusão e cancelamento de visitas, detalhes da visita (com o cuidador que aceitou), resumo das visitas e histórico.
-* **Cuidador:** cadastro e login, lista de solicitações disponíveis (com o nome do tutor), aceitar visita (com bloqueio de conflito de horário), concluir ou cancelar visita, detalhes da visita (telefone do tutor depois de aceitar) e histórico de animais atendidos.
+* **Tutor:** cadastro e login, cadastro/edição/exclusão de gatos, agendamento, edição, exclusão e cancelamento de visitas, detalhes da visita (com o cuidador que aceitou), resumo das visitas e últimas visitas.
+* **Cuidador:** cadastro e login, lista de solicitações disponíveis (com o nome do tutor), aceitar visita (com bloqueio de visitas que se sobrepõem ou já passaram), concluir ou cancelar visita, detalhes da visita (telefone do tutor depois de aceitar) e últimas visitas por gato atendido.
 * **Ambos:** perfil com edição e exclusão de conta, sessão que continua após reiniciar o app.
 
 ### API REST
@@ -71,7 +71,7 @@ O banco fica no volume `catsitter-data`.
 | Cliente (tutor) | `id`, `nome`, `email` (único), `senha` (hash bcrypt), `telefone` |
 | Cuidador | `id`, `nome`, `email` (único), `senha` (hash), `telefone`, `experiencia`, `valorVisita` |
 | Gato | `id`, `nome`, `idade`, `raca`, `peso`, `observacoes`, `clienteId` |
-| Solicitação | `id`, `dataVisita` (AAAA-MM-DD), `horario` (HH:MM), `servicos`, `observacoes`, `valor`, `status`, `gatoId`, `cuidadorId` |
+| Solicitação | `id`, `dataVisita` (AAAA-MM-DD), `horario` (HH:MM), `duracao` (30, 45 ou 60 min), `servicos`, `observacoes`, `valor`, `status`, `gatoId`, `cuidadorId` |
 
 ```text
 Cliente 1 ─── N Gato
@@ -103,7 +103,7 @@ PENDENTE ou ACEITA ── tutor/cuidador cancela ──► CANCELADA
 | POST | `/solicitacoes` | Tutor cria solicitação para um gato dele |
 | PUT / DELETE | `/solicitacoes/:id` | Tutor edita ou exclui solicitação `PENDENTE` |
 | PATCH | `/solicitacoes/:id/aceitar` | Cuidador aceita (verifica conflito de horário) |
-| PATCH | `/solicitacoes/:id/concluir` | Cuidador conclui visita `ACEITA` |
+| PATCH | `/solicitacoes/:id/concluir` | Cuidador conclui visita `ACEITA`, só depois de início + duração |
 | PATCH | `/solicitacoes/:id/cancelar` | Tutor dono ou cuidador responsável cancela `PENDENTE`/`ACEITA` |
 
 Exemplos:
@@ -146,7 +146,7 @@ O cuidador vê o nome do tutor nas solicitações pendentes; o telefone só apar
 
 | Código | Quando |
 | ------ | ------ |
-| 400 | campo obrigatório ausente, e-mail inválido, valor `<= 0`, data fora de `AAAA-MM-DD`, horário fora de `HH:MM`, JSON mal formado |
+| 400 | campo obrigatório ausente, e-mail inválido, valor `<= 0`, data fora de `AAAA-MM-DD`, horário fora de `HH:MM`, duração diferente de 30, 45 ou 60, data/horário que já passou, JSON mal formado |
 | 401 | sem token, token inválido/expirado ou e-mail/senha incorretos |
 | 403 | usuário sem permissão (perfil de outra pessoa, gato de outro tutor, ação do tipo errado) |
 | 404 | recurso ou rota não encontrada |
@@ -157,7 +157,7 @@ O cuidador vê o nome do tutor nas solicitações pendentes; o telefone só apar
 
 Regras de negócio e segurança:
 
-* Um cuidador não pode aceitar duas solicitações na mesma data e horário (`409`).
+* Um cuidador não pode aceitar visitas que se sobrepõem (início + duração) nem visitas que já passaram (`409`).
 * Duas pessoas não aceitam a mesma solicitação ao mesmo tempo (atualização condicional no banco).
 * Perfis são privados: não há listagem geral de clientes ou cuidadores.
 * As rotas de edição só aceitam os campos editáveis; `id`, `status`, `cuidadorId` e `clienteId` são ignorados.
@@ -168,7 +168,7 @@ Documentação interativa em `http://localhost:3000/docs` (Swagger UI): lista as
 
 Cada requisição aparece no terminal (método, rota, status e tempo). Com `MONITOR=true` no `.env`, `http://localhost:3000/monitor` mostra ao vivo o envio e a resposta, com senha e token escondidos, apenas no próprio computador.
 
-Testes: `npm test` roda os 47 testes automatizados (Jest + Supertest) da API. Para testar na mão, `docs/requisicoes.http` tem as requisições com login e token (VS Code "REST Client" ou IntelliJ). A coleção `docs/insomnia_testes_catsitter.json` é da Etapa 1, não usa token e está desatualizada.
+Testes: `npm test` roda os 59 testes automatizados (Jest + Supertest) da API; `cd mobile && npm test` roda os 47 testes do app (horário, telefone, datas passadas e liberação da conclusão) (`node:test`). Para testar na mão, `docs/requisicoes.http` tem as requisições com login e token (VS Code "REST Client" ou IntelliJ). A coleção `docs/insomnia_testes_catsitter.json` é da Etapa 1, não usa token e está desatualizada.
 
 ### Aplicação mobile
 
@@ -179,8 +179,8 @@ Protótipo: [Figma do CatSitter](https://www.figma.com/design/okuK2EpVV4ukLmNqml
 **Telas implementadas:**
 
 * Splash (decide o destino pela sessão salva), Login e Cadastro (tutor ou cuidador).
-* Tutor: Início (resumo e próximas visitas), Gatos (listar, cadastrar, editar, excluir), Visitas (agendar, editar, excluir e cancelar), Perfil (editar, histórico, sair, excluir conta).
-* Cuidador: Explorar (solicitações pendentes e aceitar), Visitas (concluir e cancelar), Histórico de animais atendidos, Perfil.
+* Tutor: Início (resumo e próximas visitas), Gatos (listar, cadastrar, editar, excluir), Visitas (agendar, editar, excluir e cancelar), Perfil (editar, últimas visitas, sair, excluir conta).
+* Cuidador: Explorar (solicitações pendentes e aceitar), Visitas (concluir e cancelar), Últimas visitas, Perfil.
 * Compartilhada: Detalhes da visita (`/visita/[id]`), aberta ao tocar num cartão de visita; é onde o cuidador aceita a solicitação. Itens do Figma que dependem da API estão em `docs/figma-pendencias-api.md`.
 
 Organização do código em `mobile/src`: `app/` (telas e rotas), `services/` (chamadas à API: `api.ts`, `authService`, `gatoService`, `solicitacaoService`, `perfilService`), `utils/` e `hooks/`.

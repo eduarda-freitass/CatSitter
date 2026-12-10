@@ -26,13 +26,13 @@ Dados: tutora Maria Souza com os gatos Mel e Thor; cuidador Carlos Lima. Visitas
 | ----- | --------------- | ------------- | ---------------------- |
 | 0:00–1:30 | Eduarda | Problema, público e arquitetura: app Expo/React Native, API Express + SQLite, JWT | Slide ou README: diagrama Cliente–Gato–Solicitação–Cuidador |
 | 1:30–3:00 | Eduarda | Login como tutor e Início | `POST /auth/login` devolve token; `GET /solicitacoes` alimenta o resumo (pendentes, aceitas, concluídas) |
-| 3:00–5:00 | Guilherme | Aba Gatos: cadastrar "Luna", tocar nela, editar a idade, excluir | `POST`, `PUT`, `DELETE /gatos`; a lista atualiza depois de cada operação; tentar salvar sem nome mostra a validação |
+| 3:00–5:00 | Guilherme | Aba Gatos: cadastrar "Bento", tocar nela, editar a idade, excluir | `POST`, `PUT`, `DELETE /gatos`; a lista atualiza depois de cada operação; tentar salvar sem nome mostra a validação |
 | 5:00–7:30 | Guilherme | Aba Visitas: agendar uma visita **amanhã às 10:00** para a Mel (escolher o dia no calendário), tocar no cartão para ver os detalhes, "Editar solicitação" e mudar o valor | `POST /solicitacoes` (status PENDENTE), `PUT /solicitacoes/:id`, `GET /solicitacoes/:id` |
 | 7:30–8:30 | Guilherme | Sair e entrar como cuidador | Perfil → Sair; `POST /auth/login` com `tipo: cuidador` |
-| 8:30–11:00 | Clara | Explorar: ver a visita nova (com o nome da Maria), tocar no cartão, tocar em "Aceitar visita" **e receber o erro de conflito** (já existe visita da Mel amanhã às 10:00); aceitar a visita de 09:00 e ver o telefone da tutora nos detalhes | `PATCH /solicitacoes/:id/aceitar` → `409 Cuidador já possui uma solicitação nesse dia e horário.`; depois `200 ACEITA` |
-| 11:00–12:30 | Clara | Visitas do cuidador: concluir uma visita pelo botão do cartão; abrir outra aceita e cancelar pelos detalhes | `PATCH /concluir` → CONCLUIDA; `PATCH /cancelar` → CANCELADA |
+| 8:30–11:00 | Clara | Explorar: ver a visita nova (com o nome da Maria), tocar no cartão, tocar em "Aceitar visita" **e receber o erro de conflito** (já existe visita da Mel amanhã às 10:00); aceitar a de **hoje às 19:00** (Thor) e ver o telefone da tutora nos detalhes | `PATCH /solicitacoes/:id/aceitar` → `409 Cuidador já possui uma solicitação nesse dia e horário.`; depois `200 ACEITA` |
+| 11:00–12:30 | Clara | Visitas do cuidador: concluir a da Mel de **hoje às 14:00**; mostrar na da Luna de hoje às 18:00 o aviso de quando poderá concluir; abrir a do Thor de hoje às 19:00 e cancelar pelos detalhes | `PATCH /concluir` → CONCLUIDA; `PATCH /cancelar` → CANCELADA |
 | 12:30–14:00 | Guilherme | Voltar ao tutor: Início e detalhes mostram os novos status e o cuidador. **Fechar o Expo Go e reabrir**: a sessão e os dados continuam | `GET /solicitacoes` lê do SQLite; a sessão fica no SecureStore |
-| 14:00–15:00 | Todos | Documentação `/docs` (um teste garante que ela acompanha as rotas). Organização: branches `main`/`develop`/`feature/*`, PRs, contribuições no README, testes (`npm test`, 47 testes) | GitHub e terminal |
+| 14:00–15:00 | Todos | Documentação `/docs` (um teste garante que ela acompanha as rotas). Organização: branches `main`/`develop`/`feature/*`, PRs, contribuições no README, testes (`npm test`, 59 testes) | GitHub e terminal |
 
 ## Falas de apoio
 
@@ -49,3 +49,7 @@ Dados: tutora Maria Souza com os gatos Mel e Thor; cuidador Carlos Lima. Visitas
 | Login falha logo no início | A API sobe sem `JWT_SECRET`? Ela recusa iniciar; veja o terminal |
 | Dados bagunçados depois de ensaios | Repetir o passo 1 de "Antes da apresentação" |
 | Sessão expirada | O app volta sozinho para o login; entre de novo |
+
+## Dados do seed
+
+Rodar `npm run seed` em banco vazio **no dia da apresentação**. Os horários de hoje foram pensados para apresentar entre 15:30 e 17:30. A visita de hoje às 18:15 (Mel) mostra o conflito com a das 18:00.
