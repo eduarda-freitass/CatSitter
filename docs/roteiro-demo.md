@@ -15,7 +15,7 @@ Objetivo: mostrar o fluxo integrado **ação no app → requisição à API → 
 3. No `mobile/.env`, defina `EXPO_PUBLIC_API_URL=http://IP_DO_PC:3000` (celular e PC na mesma rede Wi-Fi) e rode `npx expo start`.
 4. Abra no Expo Go e confirme que o login do tutor funciona.
 5. **Plano B** se a rede da sala bloquear: emulador Android (`10.0.2.2:3000`, já é o padrão do app).
-6. Deixe visíveis o terminal da API, a página `/monitor` e o repositório no GitHub (branches e PRs).
+6. Deixe visíveis o terminal da API, a página `/monitor`, a documentação `http://localhost:3000/docs` e o repositório no GitHub (branches e PRs).
 
 Contas do seed (senha `123456`): `tutor@catsitter.com` e `cuidador@catsitter.com`.
 Dados: tutora Maria Souza com os gatos Mel e Thor; cuidador Carlos Lima. Visitas: duas pendentes (Mel em 2 dias às 09:00 e Thor em 3 dias às 15:00), uma aceita (Mel, amanhã às 10:00) e uma concluída (Thor, há 3 dias).
@@ -32,7 +32,7 @@ Dados: tutora Maria Souza com os gatos Mel e Thor; cuidador Carlos Lima. Visitas
 | 8:30–11:00 | Clara | Explorar: ver a visita nova (com o nome da Maria), tocar no cartão, tocar em "Aceitar visita" **e receber o erro de conflito** (já existe visita da Mel amanhã às 10:00); aceitar a visita de 09:00 e ver o telefone da tutora nos detalhes | `PATCH /solicitacoes/:id/aceitar` → `409 Cuidador já possui uma solicitação nesse dia e horário.`; depois `200 ACEITA` |
 | 11:00–12:30 | Clara | Visitas do cuidador: concluir uma visita pelo botão do cartão; abrir outra aceita e cancelar pelos detalhes | `PATCH /concluir` → CONCLUIDA; `PATCH /cancelar` → CANCELADA |
 | 12:30–14:00 | Guilherme | Voltar ao tutor: Início e detalhes mostram os novos status e o cuidador. **Fechar o Expo Go e reabrir**: a sessão e os dados continuam | `GET /solicitacoes` lê do SQLite; a sessão fica no SecureStore |
-| 14:00–15:00 | Todos | Organização: branches `main`/`develop`/`feature/*`, PRs, contribuições no README, testes (`npm test`, 45 testes) | GitHub e terminal |
+| 14:00–15:00 | Todos | Documentação `/docs` (um teste garante que ela acompanha as rotas). Organização: branches `main`/`develop`/`feature/*`, PRs, contribuições no README, testes (`npm test`, 47 testes) | GitHub e terminal |
 
 ## Falas de apoio
 

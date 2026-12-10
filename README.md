@@ -164,9 +164,11 @@ Regras de negócio e segurança:
 * Excluir um cuidador devolve as visitas aceitas por ele para `PENDENTE`; excluir um tutor apaga os gatos e as visitas dele.
 * Erros são tratados num middleware central (`src/middlewares/tratarErros.js`).
 
+Documentação interativa em `http://localhost:3000/docs` (Swagger UI): lista as rotas, os exemplos e os códigos de resposta, e permite executar cada requisição.
+
 Cada requisição aparece no terminal (método, rota, status e tempo). Com `MONITOR=true` no `.env`, `http://localhost:3000/monitor` mostra ao vivo o envio e a resposta, com senha e token escondidos, apenas no próprio computador.
 
-Testes: `npm test` roda os 45 testes automatizados (Jest + Supertest) da API. Para testar na mão, `docs/requisicoes.http` tem as requisições com login e token (VS Code "REST Client" ou IntelliJ). A coleção `docs/insomnia_testes_catsitter.json` é da Etapa 1, não usa token e está desatualizada.
+Testes: `npm test` roda os 47 testes automatizados (Jest + Supertest) da API. Para testar na mão, `docs/requisicoes.http` tem as requisições com login e token (VS Code "REST Client" ou IntelliJ). A coleção `docs/insomnia_testes_catsitter.json` é da Etapa 1, não usa token e está desatualizada.
 
 ### Aplicação mobile
 
