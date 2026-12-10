@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Abas, Botao, Cabecalho, CartaoVisita, Vazio } from '@/components/ui';
@@ -35,7 +35,10 @@ export default function VisitasTutorScreen() {
     }, [])
   );
 
-  const lista = filtro === 'TODAS' ? visitas : visitas.filter((v) => v.status === filtro);
+  const lista = useMemo(
+    () => (filtro === 'TODAS' ? visitas : visitas.filter((v) => v.status === filtro)),
+    [visitas, filtro]
+  );
 
   return (
     <View style={s.tela}>

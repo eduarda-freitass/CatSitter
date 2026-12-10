@@ -95,6 +95,7 @@ export default function AgendarVisitaScreen() {
         await criarSolicitacao({ ...corpo, gatoId });
       }
       router.back();
+      avisar('Pronto', editandoId !== null ? 'Visita atualizada.' : 'Visita solicitada.');
     } catch (e) {
       avisar('Erro', mensagemDeErro(e));
     } finally {

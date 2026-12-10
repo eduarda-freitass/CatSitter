@@ -38,6 +38,7 @@ export default function PerfilGatoScreen() {
     try {
       await excluirGato(gato.id);
       router.back();
+      avisar('Pronto', 'Gato excluído.');
     } catch (e) {
       avisar('Não foi possível excluir', mensagemDeErro(e));
     }

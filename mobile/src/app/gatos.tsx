@@ -1,8 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Cabecalho, Vazio } from '@/components/ui';
+import { Avatar, Cabecalho, Campo, Vazio } from '@/components/ui';
 import { Cores } from '@/constants/cores';
 import { Gato, listarGatos } from '@/services/gatoService';
 import { mensagemDeErro } from '@/services/perfilService';
@@ -12,6 +12,13 @@ export default function GatosScreen() {
   const [gatos, setGatos] = useState<Gato[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [busca, setBusca] = useState('');
+
+  // Só refaz o filtro quando a lista ou o texto mudam.
+  const filtrados = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    return gatos.filter(({ nome }) => nome.toLowerCase().includes(termo));
+  }, [gatos, busca]);
 
   useFocusEffect(
     useCallback(() => {
@@ -33,14 +40,19 @@ export default function GatosScreen() {
           subtitulo="Perfis prontos para reutilizar em cada agendamento."
         />
         <View style={s.lista}>
+          {gatos.length > 0 ? (
+            <Campo rotulo="Buscar por nome" value={busca} onChangeText={setBusca} placeholder="Ex.: Mel" />
+          ) : null}
           {carregando ? (
             <ActivityIndicator color={Cores.roxo} />
           ) : erro ? (
             <Text style={s.erro}>{erro}</Text>
           ) : gatos.length === 0 ? (
             <Vazio titulo="Nenhum gato cadastrado" texto="Adicione seu primeiro companheiro." />
+          ) : filtrados.length === 0 ? (
+            <Vazio titulo="Nenhum gato encontrado" texto="Confira o nome digitado." />
           ) : (
-            gatos.map((g) => (
+            filtrados.map((g) => (
               <TouchableOpacity
                 key={g.id}
                 style={s.cartao}

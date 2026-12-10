@@ -67,6 +67,7 @@ export default function GatoFormScreen() {
         await criarGato(dados);
       }
       router.back();
+      avisar('Pronto', editandoId !== null ? 'Perfil atualizado.' : 'Gato cadastrado.');
     } catch (e) {
       avisar('Erro', mensagemDeErro(e));
     } finally {

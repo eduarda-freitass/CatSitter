@@ -10,7 +10,7 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { obterSessao } from '@/services/authService';
 import { mensagemDeErro } from '@/services/perfilService';
-import { hojeISO } from '@/utils/data';
+import { dinheiro, hojeISO } from '@/utils/data';
 import { CartaoVisita } from '@/components/ui';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -74,6 +74,9 @@ export default function TutorHomeScreen() {
   );
 
   const hoje = hojeISO();
+
+  const somarValores = (lista: Solicitacao[]) =>
+    lista.reduce((total, { valor }) => total + Number(valor), 0);
 
   const proximasVisitas = [...pendentes, ...aceitas]
     .filter((item) => item.dataVisita >= hoje)
@@ -148,6 +151,19 @@ export default function TutorHomeScreen() {
           <CartaoResumo titulo="PENDENTES" quantidade={pendentes.length} icone="time-outline" destaque />
           <CartaoResumo titulo="ACEITAS" quantidade={aceitas.length} icone="checkmark-circle-outline" />
           <CartaoResumo titulo="CONCLUÍDAS" quantidade={concluidas.length} icone="checkmark-done-circle-outline" />
+        </View>
+      )}
+
+      {!carregando && (
+        <View style={styles.totais}>
+          <View style={styles.linhaTotal}>
+            <Text style={styles.totalRotulo}>Em visitas aceitas</Text>
+            <Text style={styles.totalValor}>{dinheiro(somarValores(aceitas))}</Text>
+          </View>
+          <View style={styles.linhaTotal}>
+            <Text style={styles.totalRotulo}>Já investido em cuidado</Text>
+            <Text style={styles.totalValor}>{dinheiro(somarValores(concluidas))}</Text>
+          </View>
         </View>
       )}
 
@@ -300,6 +316,26 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700',
     marginTop: 5,
+  },
+  totais: {
+    marginTop: 12,
+    backgroundColor: CORES.branco,
+    borderRadius: 17,
+    padding: 16,
+    gap: 8,
+  },
+  linhaTotal: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  totalRotulo: {
+    color: CORES.cinza,
+    fontSize: 13,
+  },
+  totalValor: {
+    color: CORES.roxo,
+    fontSize: 15,
+    fontWeight: '700',
   },
   secao: {
     marginTop: 30,
