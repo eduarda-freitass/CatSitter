@@ -8,6 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { encerrarSessao, Usuario } from '@/services/authService';
 import {
   buscarPerfil,
@@ -16,6 +17,7 @@ import {
   SESSAO_EXPIRADA,
 } from '@/services/perfilService';
 import { avisar, confirmar } from '@/utils/dialogo';
+import { formatarTelefone } from '@/utils/validacao';
 
 export default function PerfilScreen() {
   const router = useRouter();
@@ -148,14 +150,14 @@ export default function PerfilScreen() {
 
       <View style={styles.contactCard}>
         <View style={styles.contactItem}>
-          <Text style={styles.contactIcon}>☎</Text>
+          <Ionicons name="call-outline" size={20} color="#673AB7" />
           <Text style={styles.contactText}>
-            {usuario.telefone || 'Telefone não informado'}
+            {formatarTelefone(usuario.telefone) || 'Telefone não informado'}
           </Text>
         </View>
 
         <View style={styles.contactItem}>
-          <Text style={styles.contactIcon}>✉</Text>
+          <Ionicons name="mail-outline" size={20} color="#673AB7" />
           <Text style={styles.contactText}>{usuario.email}</Text>
         </View>
       </View>
@@ -168,15 +170,13 @@ export default function PerfilScreen() {
         <Text style={styles.editButtonText}>Editar perfil</Text>
       </TouchableOpacity>
 
-      {ehTutor ? (
-        <TouchableOpacity
-          style={styles.editButton}
-          onPress={() => router.push('/historico')}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.editButtonText}>Histórico de animais</Text>
-        </TouchableOpacity>
-      ) : null}
+      <TouchableOpacity
+        style={styles.editButton}
+        onPress={() => router.push('/historico')}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.editButtonText}>Últimas visitas</Text>
+      </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.logoutButton}
@@ -229,7 +229,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   title: {
-    fontSize: 23,
+    fontSize: 26,
+    fontWeight: '700',
     color: '#310B52',
     marginBottom: 25,
   },
@@ -276,12 +277,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 13,
   },
-  contactIcon: {
-    fontSize: 18,
-    color: '#673AB7',
-  },
   contactText: {
-    fontSize: 13,
+    fontSize: 14,
     color: '#49345B',
   },
   editButton: {

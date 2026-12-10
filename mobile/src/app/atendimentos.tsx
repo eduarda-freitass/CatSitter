@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Abas, Botao, Cabecalho, CartaoVisita, Vazio } from '@/components/ui';
+import { Abas, AvisoConclusao, Botao, Cabecalho, CartaoVisita, Vazio } from '@/components/ui';
 import { Cores } from '@/constants/cores';
 import { mensagemDeErro } from '@/services/perfilService';
 import {
@@ -9,6 +9,7 @@ import {
   concluirSolicitacao,
   listarSolicitacoes,
 } from '@/services/solicitacaoService';
+import { esperaParaConcluir } from '@/utils/data';
 import { avisar, confirmar } from '@/utils/dialogo';
 
 type Aba = 'ACEITA' | 'CONCLUIDA';
@@ -83,13 +84,15 @@ export default function AtendimentosScreen() {
                 linha2={v.Gato?.Cliente?.nome}
                 onPress={() => router.push(`/visita/${v.id}` as any)}
               >
-                {aba === 'ACEITA' ? (
+                {aba !== 'ACEITA' ? null : esperaParaConcluir(v) ? (
+                  <AvisoConclusao quando={esperaParaConcluir(v)!} />
+                ) : (
                   <Botao
                     texto="Concluir visita"
                     carregando={concluindo === v.id}
                     onPress={() => concluir(v)}
                   />
-                ) : null}
+                )}
               </CartaoVisita>
             ))
           )}

@@ -286,6 +286,7 @@ const styles = StyleSheet.create({
     padding: 5,
   },
   loginButton: {
+    marginTop: 28,
     height: 52,
     backgroundColor: '#673AB7',
     borderRadius: 28,

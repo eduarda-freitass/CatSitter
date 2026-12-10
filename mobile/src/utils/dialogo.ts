@@ -23,7 +23,7 @@ export function confirmar(
       titulo,
       mensagem,
       [
-        { text: 'Cancelar', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Voltar', style: 'cancel', onPress: () => resolve(false) },
         {
           text: textoConfirmar,
           style: 'destructive',

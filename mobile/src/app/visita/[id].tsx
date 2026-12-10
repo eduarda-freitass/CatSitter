@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Avatar, Botao, Cabecalho, Selo } from '@/components/ui';
+import { Avatar, Botao, Cabecalho, Selo, AvisoConclusao } from '@/components/ui';
 import { Cores } from '@/constants/cores';
 import { obterSessao } from '@/services/authService';
 import { mensagemDeErro } from '@/services/perfilService';
@@ -13,7 +13,8 @@ import {
   concluirSolicitacao,
   excluirSolicitacao,
 } from '@/services/solicitacaoService';
-import { dataCurta, dinheiro, formatarData } from '@/utils/data';
+import { dataCurta, dinheiro, formatarData, esperaParaConcluir, jaComecou } from '@/utils/data';
+import { formatarTelefone } from '@/utils/validacao';
 import { avisar, confirmar } from '@/utils/dialogo';
 
 function Linha({ rotulo, valor }: { rotulo: string; valor?: string | number | null }) {
@@ -152,7 +153,7 @@ export default function DetalheVisitaScreen() {
           <Text style={s.secao}>Sobre {gato?.nome ?? 'o gato'}</Text>
           <Linha rotulo="Raça" valor={gato?.raca} />
           <Linha rotulo="Idade" valor={gato ? `${gato.idade} ${gato.idade === 1 ? 'ano' : 'anos'}` : null} />
-          <Linha rotulo="Peso" valor={gato?.peso != null ? `${gato.peso} kg` : null} />
+          <Linha rotulo="Peso" valor={gato?.peso != null ? `${String(gato.peso).replace('.', ',')} kg` : null} />
           <Linha rotulo="Cuidados" valor={gato?.observacoes} />
         </View>
 
@@ -161,6 +162,7 @@ export default function DetalheVisitaScreen() {
           <Text style={s.secao}>Visita</Text>
           <Linha rotulo="Data" valor={formatarData(visita.dataVisita)} />
           <Linha rotulo="Horário" valor={visita.horario} />
+          <Linha rotulo="Duração" valor={`${visita.duracao} min`} />
           <Linha rotulo="Serviços" valor={visita.servicos} />
           <Linha rotulo="Valor" valor={dinheiro(visita.valor)} />
           <Linha rotulo="Observações" valor={visita.observacoes} />
@@ -173,7 +175,7 @@ export default function DetalheVisitaScreen() {
               <Text style={s.secao}>Tutor</Text>
               <Linha rotulo="Nome" valor={tutor?.nome} />
               {tutor?.telefone ? (
-                <Linha rotulo="Telefone" valor={tutor.telefone} />
+                <Linha rotulo="Telefone" valor={formatarTelefone(tutor.telefone)} />
               ) : (
                 <Text style={s.cinza}>O telefone aparece depois que você aceitar a visita.</Text>
               )}
@@ -184,7 +186,7 @@ export default function DetalheVisitaScreen() {
               {cuidador ? (
                 <>
                   <Linha rotulo="Nome" valor={cuidador.nome} />
-                  <Linha rotulo="Telefone" valor={cuidador.telefone} />
+                  <Linha rotulo="Telefone" valor={formatarTelefone(cuidador.telefone)} />
                   <Linha rotulo="Experiência" valor={cuidador.experiencia} />
                 </>
               ) : (
@@ -208,7 +210,10 @@ export default function DetalheVisitaScreen() {
         ) : null}
 
         {/* Ações conforme perfil e status */}
-        {ehCuidador && visita.status === 'PENDENTE' ? (
+        {ehCuidador && visita.status === 'PENDENTE' && jaComecou(visita) ? (
+          <Text style={s.cinza}>O horário desta visita já passou.</Text>
+        ) : null}
+        {ehCuidador && visita.status === 'PENDENTE' && !jaComecou(visita) ? (
           <Botao
             texto="Aceitar visita"
             carregando={agindo}
@@ -220,14 +225,18 @@ export default function DetalheVisitaScreen() {
         ) : null}
         {ehCuidador && visita.status === 'ACEITA' ? (
           <>
-            <Botao
-              texto="Concluir visita"
-              carregando={agindo}
-              onPress={() =>
-                executar('Concluir visita', 'Marcar esta visita como concluída?', 'Concluir',
-                  () => concluirSolicitacao(visita.id), 'Visita concluída!')
-              }
-            />
+            {esperaParaConcluir(visita) ? (
+              <AvisoConclusao quando={esperaParaConcluir(visita)!} />
+            ) : (
+              <Botao
+                texto="Concluir visita"
+                carregando={agindo}
+                onPress={() =>
+                  executar('Concluir visita', 'Marcar esta visita como concluída?', 'Concluir',
+                    () => concluirSolicitacao(visita.id), 'Visita concluída!')
+                }
+              />
+            )}
             <Botao
               texto="Cancelar visita"
               tipo="perigo"

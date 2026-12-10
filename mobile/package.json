@@ -37,6 +37,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "test": "node --experimental-strip-types --no-warnings --test test/horario.test.mjs test/conclusao.test.mjs test/telefone.test.mjs",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",

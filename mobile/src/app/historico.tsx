@@ -15,19 +15,26 @@ import {
 } from '../services/solicitacaoService';
 import { mensagemDeErro } from '../services/perfilService';
 import { formatarData } from '../utils/data';
+import { Cabecalho } from '@/components/ui';
+import { obterSessao } from '@/services/authService';
 
 export default function HistoricoScreen() {
   const [historico, setHistorico] = useState<Solicitacao[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState('');
+  const [ehCuidador, setEhCuidador] = useState(false);
 
   const carregarHistorico = async () => {
     try {
+      const sessao = await obterSessao();
+      setEhCuidador(sessao?.usuario.tipo === 'cuidador');
       const dados = await listarSolicitacoes();
 
       const concluidas = dados.filter(
         (item) => item.status === 'CONCLUIDA'
+      ).sort((a, b) =>
+        `${b.dataVisita} ${b.horario}`.localeCompare(`${a.dataVisita} ${a.horario}`)
       );
 
       const animaisUnicos = concluidas.filter(
@@ -72,6 +79,12 @@ export default function HistoricoScreen() {
 
       <View style={styles.divisor} />
 
+      {ehCuidador ? (
+        <Text style={styles.detalhe}>Tutor: {item.Gato?.Cliente?.nome ?? 'Não informado'}</Text>
+      ) : item.Cuidador ? (
+        <Text style={styles.detalhe}>Cuidador: {item.Cuidador.nome}</Text>
+      ) : null}
+
       <Text style={styles.detalhe}>
         Último atendimento: {formatarData(item.dataVisita)}
       </Text>
@@ -100,11 +113,11 @@ export default function HistoricoScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.titulo}>Histórico de animais</Text>
-
-      <Text style={styles.subtitulo}>
-        Confira os gatinhos que você já atendeu.
-      </Text>
+      <Cabecalho
+        voltar
+        titulo="Últimas visitas"
+        subtitulo="A visita concluída mais recente de cada gato."
+      />
 
       <FlatList
         data={historico}
@@ -126,7 +139,7 @@ export default function HistoricoScreen() {
         }
         ListEmptyComponent={
           <Text style={styles.mensagemVazia}>
-            {erro || 'Você ainda não possui animais no histórico. 💜'}
+            {erro || 'Nenhuma visita concluída ainda. 💜'}
           </Text>
         }
       />
@@ -138,7 +151,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFF8FC',
-    padding: 20,
   },
   centralizado: {
     flex: 1,
@@ -146,19 +158,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFF8FC',
   },
-  titulo: {
-    fontSize: 25,
-    fontWeight: 'bold',
-    color: '#743A82',
-    marginTop: 15,
-  },
-  subtitulo: {
-    fontSize: 14,
-    color: '#927B98',
-    marginTop: 6,
-    marginBottom: 20,
-  },
   lista: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
     paddingBottom: 25,
   },
   listaVazia: {

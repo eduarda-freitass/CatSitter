@@ -142,6 +142,17 @@ export function Vazio({ titulo, texto }: { titulo: string; texto?: string }) {
   );
 }
 
+// No lugar do botão enquanto a visita não terminou: diz o que libera e quando.
+export function AvisoConclusao({ quando }: { quando: string }) {
+  return (
+    <View style={s.aviso} accessible>
+      <Text style={s.avisoTitulo}>Concluir visita</Text>
+      <Text style={s.avisoTexto}>Você poderá concluir a partir de</Text>
+      <Text style={s.avisoQuando}>{quando}</Text>
+    </View>
+  );
+}
+
 export function CartaoVisita({
   item,
   linha2,
@@ -164,7 +175,7 @@ export function CartaoVisita({
           </View>
           {linha2 ? <Text style={s.cinza}>{linha2}</Text> : null}
           <Text style={s.destaque}>
-            {dataCurta(item.dataVisita)} • {item.horario}
+            {dataCurta(item.dataVisita)} • {item.horario} • {item.duracao} min
           </Text>
           <Text style={s.cinza} numberOfLines={1}>
             {item.servicos} · {dinheiro(item.valor)}
@@ -177,6 +188,16 @@ export function CartaoVisita({
 }
 
 const s = StyleSheet.create({
+  aviso: {
+    backgroundColor: Cores.roxoClaro,
+    borderRadius: 16,
+    padding: 14,
+    marginTop: 12,
+    alignItems: 'center',
+  },
+  avisoTitulo: { fontSize: 15, fontWeight: '700', color: Cores.texto, marginBottom: 4 },
+  avisoTexto: { fontSize: 13, color: Cores.texto, textAlign: 'center' },
+  avisoQuando: { fontSize: 20, fontWeight: '700', color: Cores.roxo, marginVertical: 2 },
   cabecalho: { paddingTop: 56, paddingHorizontal: 20, paddingBottom: 12 },
   voltar: { marginLeft: -6, marginBottom: 4, alignSelf: 'flex-start' },
   titulo: { fontSize: 26, fontWeight: '700', color: Cores.texto },

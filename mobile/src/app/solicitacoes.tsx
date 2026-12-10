@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Avatar, CartaoVisita, Vazio } from '@/components/ui';
 import { Cores } from '@/constants/cores';
 import { obterSessao } from '@/services/authService';
+import { jaComecou } from '@/utils/data';
 import { mensagemDeErro } from '@/services/perfilService';
 import { Solicitacao, listarSolicitacoes } from '@/services/solicitacaoService';
 
@@ -22,7 +23,7 @@ export default function ExplorarScreen() {
       Promise.all([obterSessao(), listarSolicitacoes()])
         .then(([sessao, dados]) => {
           setNome(sessao?.usuario.nome.split(' ')[0] ?? '');
-          setLista(dados.filter((v) => v.status === 'PENDENTE'));
+          setLista(dados.filter((v) => v.status === 'PENDENTE' && !jaComecou(v)));
           setErro('');
         })
         .catch((e) => setErro(mensagemDeErro(e)))
@@ -38,7 +39,13 @@ export default function ExplorarScreen() {
             <Text style={s.titulo}>Olá{nome ? `, ${nome}` : ''}!</Text>
             <Text style={s.subtitulo}>Há novos gatinhos esperando cuidado.</Text>
           </View>
-          <Avatar tamanho={46} />
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Abrir meu perfil"
+            onPress={() => router.navigate('/(cuidador)/perfil')}
+          >
+            <Avatar tamanho={48} />
+          </TouchableOpacity>
         </View>
 
         <Text style={s.secao}>Visitas disponíveis</Text>

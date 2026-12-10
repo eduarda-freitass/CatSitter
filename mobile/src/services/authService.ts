@@ -9,6 +9,7 @@ export interface Usuario {
   email: string;
   telefone: string;
   experiencia?: string | null;
+  valorVisita?: number;
   tipo: 'cliente' | 'cuidador';
 }
 

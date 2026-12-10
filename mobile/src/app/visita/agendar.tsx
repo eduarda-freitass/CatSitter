@@ -20,9 +20,9 @@ import {
   buscarSolicitacao,
   criarSolicitacao,
 } from '@/services/solicitacaoService';
-import { formatarData, hojeISO } from '@/utils/data';
+import { formatarData, hojeISO, jaComecou } from '@/utils/data';
 import { avisar } from '@/utils/dialogo';
-import { parseValor } from '@/utils/validacao';
+import { normalizarHorario, parseValor } from '@/utils/validacao';
 
 // Sem ?id= cria uma solicitação; com ?id= edita uma solicitação pendente.
 export default function AgendarVisitaScreen() {
@@ -34,6 +34,7 @@ export default function AgendarVisitaScreen() {
   const [gatoId, setGatoId] = useState<number | null>(null);
   const [dataVisita, setDataVisita] = useState('');
   const [horario, setHorario] = useState('');
+  const [duracao, setDuracao] = useState(30);
   const [servicos, setServicos] = useState('');
   const [valor, setValor] = useState('');
   const [observacoes, setObservacoes] = useState('');
@@ -50,6 +51,7 @@ export default function AgendarVisitaScreen() {
           setGatoId(v.gatoId);
           setDataVisita(v.dataVisita);
           setHorario(v.horario);
+          setDuracao(v.duracao);
           setServicos(v.servicos);
           setValor(String(v.valor).replace('.', ','));
           setObservacoes(v.observacoes ?? '');
@@ -71,8 +73,13 @@ export default function AgendarVisitaScreen() {
       avisar('Atenção', 'Não é possível solicitar uma visita em uma data passada.');
       return;
     }
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(horario)) {
-      avisar('Atenção', 'Informe o horário no formato HH:MM.');
+    const horarioNormalizado = normalizarHorario(horario);
+    if (!horarioNormalizado) {
+      avisar('Atenção', 'Informe um horário entre 00:00 e 23:59, como 745 ou 19:30.');
+      return;
+    }
+    if (jaComecou({ dataVisita, horario: horarioNormalizado })) {
+      avisar('Atenção', 'Esse horário já passou. Escolha um mais tarde.');
       return;
     }
     const valorNum = parseValor(valor);
@@ -82,7 +89,8 @@ export default function AgendarVisitaScreen() {
     }
     const corpo = {
       dataVisita,
-      horario,
+      horario: horarioNormalizado,
+      duracao,
       servicos: servicos.trim(),
       valor: valorNum,
       observacoes: observacoes.trim(),
@@ -158,7 +166,27 @@ export default function AgendarVisitaScreen() {
             />
           ) : null}
 
-          <Campo rotulo="Horário (HH:MM)" value={horario} onChangeText={setHorario} placeholder="18:00" />
+          <Campo
+            rotulo="Horário (HH:MM)"
+            value={horario}
+            onChangeText={setHorario}
+            onBlur={() => setHorario(normalizarHorario(horario) ?? horario)}
+            keyboardType="number-pad"
+            maxLength={5}
+            placeholder="18:00"
+          />
+          <Text style={s.rotulo}>Duração</Text>
+          <View style={s.gatos}>
+            {[30, 45, 60].map((minutos) => (
+              <TouchableOpacity
+                key={minutos}
+                style={[s.chip, duracao === minutos && s.chipAtivo]}
+                onPress={() => setDuracao(minutos)}
+              >
+                <Text style={[s.chipTexto, duracao === minutos && s.chipTextoAtivo]}>{minutos} min</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
           <Campo rotulo="Serviços" value={servicos} onChangeText={setServicos} placeholder="Alimentação e limpeza da caixa" />
           <Campo rotulo="Valor oferecido (R$)" value={valor} onChangeText={setValor} keyboardType="decimal-pad" placeholder="50,00" />
           <Campo rotulo="Observações" value={observacoes} onChangeText={setObservacoes} multiline placeholder="Cuidados importantes..." />

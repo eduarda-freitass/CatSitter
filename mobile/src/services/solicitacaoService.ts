@@ -17,6 +17,7 @@ export interface Solicitacao {
   id: number;
   dataVisita: string;
   horario: string;
+  duracao: number;
   servicos: string;
   observacoes: string | null;
   valor: number;
@@ -36,6 +37,7 @@ export interface Solicitacao {
 export interface NovaSolicitacao {
   dataVisita: string;
   horario: string;
+  duracao?: number;
   servicos: string;
   observacoes?: string;
   valor: number;
